@@ -1,10 +1,20 @@
+import json 
+import os
+import re
+import uuid
+from typing import List, Optional
+from urllib.parse import quote
+from datetime import datetime
+
+import psycopg
+from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import List, Optional, Dict
-from urllib.parse import quote
-import uuid
-import re
+from psycopg.rows import dict_row
+
+load_dotenv()
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Creating app instance
 app = FastAPI(
@@ -14,7 +24,6 @@ app = FastAPI(
 )
 
 # CORS middleware Allows nextjs on localhost to call this API
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -23,34 +32,54 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-# Mock Database, it will provide KEY = API which will be given to client
-TENANTS: Dict[str, dict] = {
-    "c2s_live_breeze_123" : {
-        "tenant_id": "breeze_weave",
-        "business_name": "Breeze Weave",
-        "whatsapp_number": "15556691090",
-        "owner_whatsapp": "923150757174",
-        "mode": "store_order",
-    }
-}
 
-# Store created checkout sessions: {"Ord-A1B2": {......} }
-SESSIONS: Dict[str, dict] = {}
+# getting connection
+def get_conn():
+    if not DATABASE_URL:
+        raise HTTPException(status_code=500, detail="DATABASE_URL is not configured")
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row)
 
-# Auth Middleware, FastAPI reads the Authorization header automatically. Using Depends(get_tenant) on a route to protect it with this check.
+
+# Auth Middleware 
 def get_tenant(authorization: Optional[str] = Header(default=None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
-            detail="Missing or invalid Authorization header. Use: Bearer <API KEY>"
+            detail="Missing or invalid Authorization header. Use: Bearer <API_KEY>"
         )
+
     api_key = authorization.replace("Bearer ", "").strip()
-    tenant = TENANTS.get(api_key)
 
-    if not tenant:
-        raise HTTPException(status_code=401, detail="Invalid API Key")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM tenants WHERE api_key = %s", (api_key,))
+            tenant = cur.fetchone()
 
-    return tenant
+        if not tenant:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid API KEY"
+            )
+
+        # Kill Switch
+        if not tenant["is_active"] or tenant["plan_status"] == "suspended":
+            raise HTTPException(
+                status_code=403,
+                detail="API access suspended. Please send your payment screenshot to reactivate Call2Scope."
+            )
+
+        # 5 days trail
+        if (
+            tenant["plan_status"] == "trail"
+            and tenant["trail_end_at"]
+            and datetime.utcnow() > tenant["trail_end_at"]
+        ):
+            raise HTTPException(
+                status_code=402,
+                detail=f"Your 5-day free trail has ended. You qualify for {tenant['discount_pct']}% off as a founding user-reply with your payment screenshot to activate/"
+            )
+
+        return tenant
 
 # Requesting body schemas (Pydantic = TypeScript types + automatic validation)
 class CartItem(BaseModel):
@@ -66,12 +95,22 @@ class CreateSessionRequest(BaseModel):
     customer_note: Optional[str] = None
     callback_url: Optional[str] = None
 
+class IncomingWebhook(BaseModel):
+    customer_phone: str
+    text: str
+
+
+# Routes
+
 # Health check Route
 @app.get('/health')
 def health_check():
-    return {"status": "ok", "service": "call2scope_api"}
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1")
+    return {"status": "ok", "database": "connected"}
 
-# Universal Checkout Session Endpoint
+
 @app.post("/v1/checkout/session")
 def create_checkout_session(
     payload: CreateSessionRequest,
@@ -86,20 +125,31 @@ def create_checkout_session(
     # Generating shortm human friendly codes
     session_id = f"cs_{uuid.uuid4().hex[:8]}"
     order_code = f"ORD-{uuid.uuid4().hex[:4].upper()}"
+    items_json = json.dumps([item.model_dump() for item in payload.items])
 
-    # Saving session under this specific tenant
-    SESSIONS[order_code] = {
-        "session_id": session_id,
-        "order_code": order_code,
-        "tenant_id": tenant["tenant_id"],
-        "external_order_id": payload.external_order_id,
-        "items": [item.model_dump() for item in payload.items],
-        "subtotal": subtotal,
-        "currency": payload.currency,
-        "customer_note": payload.customer_note,
-        "callback_url": payload.callback_url,
-        "status": "awaiting_whatsapp",
-    }
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO sessions (
+                    order_code, session_id, tenant_id, external_order_id,
+                    items, subtotal, currency, customer_note, callback_url, status
+                )
+                VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, 'awaiting_whatsapp')
+                """,
+                (
+                    order_code,
+                    session_id,
+                    tenant["tenant_id"],
+                    payload.external_order_id,
+                    items_json,
+                    subtotal,
+                    payload.currency,
+                    payload.customer_note,
+                    payload.callback_url,
+                ),
+            )
+            conn.commit()
 
     # Building the clean WhatsApp link
     message = f"Hi {tenant['business_name']}! I want to complete order {order_code}"
@@ -114,18 +164,7 @@ def create_checkout_session(
         "whatsapp_url": whatsapp_url
     }
 
-# listing all sessions for this tenant
-@app.get("/v1/checkout/sessions")
-def list_sessions(tenant: dict = Depends(get_tenant)):
-    return [
-        s for s in SESSIONS.values() if s["tenant_id"] == tenant["tenant_id"]
-    ]
-
-
 # Schema for simulating incoming whatsapp message from a customer
-class IncomingWebhook(BaseModel):
-    customer_phone: str
-    text: str
 
 # Simulated WhatsApp Webhook 
 @app.post("/v1/webhook/simulate")
@@ -134,65 +173,159 @@ def simulate_whatsapp_webhook(
     tenant: dict = Depends(get_tenant)
 ): 
     # Extracting "ORD-XXXX" from the customer message using regex
-    match = re.search(r"ORD-[A-Z0-9]{4}", payload.text.upper())
+    text_upper = payload.text.upper().strip()
+    match = re.search(r"ORD-[A-Z0-9]{4}", text_upper)
     if not match:
         return {
             "reply": "Couldn't find an order code. Please inclde your code(e.g., ORD-4B8F)"
         }
     order_code = match.group(0)
-    session = SESSIONS.get(order_code)
 
-    # verify the order exists and belongs to this tenant
-    if not session or session["tenant_id"] != tenant["tenant_id"]:
+    # Case A: Message is from the Owner WhatsApp Approval Command
+    if tenant["owner_whatsapp"] and payload.customer_phone.lstrip("+") == tenant["owner_whatsapp"].lstrip("+"):
+        if "APPROVE" in text_upper:
+            new_status = "confirmed"
+        elif "REJECT" in text_upper:
+            new_status = "rejected"
+        else:
+            return {
+                "reply": f"To manage {order_code}, reply: APPROVE {order_code} or REJECT {order_code}"
+            }
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE sessions
+                    SET status = %s
+                    WHERE order_code = %s AND tenant_id = %s
+                    RETURNING order_code, status, customer_phone
+                    """,
+                    (new_status, order_code, tenant["tenant_id"]),
+                )
+                session = cur.fetchone()
+                conn.commit()
+
+        if not session:
+            return {"reply": f"Order {order_code} not found."}
+
         return {
-            "reply": f"Order {order_code} was not found"
+            "mode": "owner_command",
+            "order_code": session["order_code"],
+            "new_status": session["status"],
+            "owner_reply": f"Done! Order {order_code} is now marked as {new_status.upper()}.",
+            "customer_notification_preview": (
+                f"Great news! Your order {order_code} has been confirmed."
+                if new_status == "confirmed"
+                else f"Update: Your order {order_code} could not be confirmed. Please contact support."
+            ),
         }
 
-    # Update status and attach the customer phone number
-    session["customer_phone"] = payload.customer_phone
-    session["status"] = 'under review'
+    # --- CASE B: Message is from a CUSTOMER ---
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE sessions
+                SET customer_phone = %s, status = 'under_review'
+                WHERE order_code = %s AND tenant_id = %s
+                RETURNING *
+                """,
+                (payload.customer_phone, order_code, tenant["tenant_id"]),
+            )
+            session = cur.fetchone()
+            conn.commit()
 
-    # Build the formatted item summary 
+    if not session:
+        return {"reply": f"Order {order_code} was not found."}
+
     items_summary = "\n".join(
         [
-            f". {item["name"]} x{item["qty"]} ({item['sku']}) - {session["currency"]} {item["qty"] * item["unit_price"]}"
+            f"• {item['name']} x{item['qty']} ({item['sku']}) - {session['currency']} {item['qty'] * item['unit_price']}"
             for item in session["items"]
         ]
     )
 
-    customer_reply = (
-        f"Got it! Order {order_code} received:\n{items_summary}\n\n"
-        f"Subtotal: {session["currency"]} {session["subtotal"]}\n"
-        "Please send your Delivery Address, Promo Code (if any), and Payment Screenshot to confirm."
-    )
-
-    # 5. Build the alert that gets sent to the Owner's WhatsApp (mocked here for Postman)
-    owner_alert = (
-        f"New Order Alert: {order_code}\n"
-        f"Customer: {payload.customer_phone}\n"
-        f"{items_summary}\n"
-        f"Total: {session['currency']} {session['subtotal']}\n"
-        "Review & approve in your Call2Scope dashboard."
-    )
-
     return {
+        "mode": "customer_order",
         "order_code": order_code,
         "new_status": session["status"],
-        "customer_reply": customer_reply,
+        "customer_reply": (
+            f"Got it! Order {order_code} received:\n{items_summary}\n\n"
+            f"Subtotal: {session['currency']} {session['subtotal']}\n"
+            "Please send your Delivery Address, Promo Code (if any), and Payment Screenshot to confirm."
+        ),
         "owner_alert_sent_to": tenant["owner_whatsapp"],
-        "owner_alert_preview": owner_alert,
+        "owner_alert_preview": (
+            f"New Order Alert: {order_code}\n"
+            f"Customer: {payload.customer_phone}\n"
+            f"{items_summary}\n"
+            f"Total: {session['currency']} {session['subtotal']}\n\n"
+            f"Reply 'APPROVE {order_code}' to confirm or 'REJECT {order_code}' to cancel."
+        ),
     }
 
 # Manual One-Tap Approval (Called from your Admin Dashboard)
 @app.post("/v1/checkout/sessions/{order_code}/approve")
 def approve_order(order_code: str, tenant: dict = Depends(get_tenant)):
-    session = SESSIONS.get(order_code.upper())
-    if not session or session["tenant_id"] != tenant["tenant_id"]:
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE sessions
+                SET status = 'confirmed'
+                WHERE order_code = %s AND tenant_id = %s
+                RETURNING order_code, status
+                """,
+                (order_code.upper(), tenant["tenant_id"])
+            )
+            session = cur.fetchone()
+            conn.commit()
+    if not session:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    session["status"] = "confirmed"
     return {
         "order_code": session["order_code"],
         "status": session["status"],
         "message": f"Order {session['order_code']} approved! Ready to send WhatsApp confirmation.",
+    }
+
+@app.get("/v1/checkout/sessions")
+def list_sessions(tenant: dict = Depends(get_tenant)):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM sessions WHERE tenant_id = %s ORDER BY created_at DESC",
+                (tenant["tenant_id"],),
+            )
+            return cur.fetchall()
+
+class WaitlistRequest(BaseModel):
+    name: str
+    email: str
+    whatsapp_number: Optional[str] = None
+    business_type: str = "ecommerce"  # ecommerce, agency, freelancer
+
+
+@app.post("/v1/waitlist")
+def join_waitlist(payload: WaitlistRequest):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO waitlist (name, email, whatsapp_number, business_type)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (email) DO NOTHING
+                RETURNING id, email
+                """,
+                (payload.name, payload.email, payload.whatsapp_number, payload.business_type),
+            )
+            row = cur.fetchone()
+            conn.commit()
+
+    if not row:
+        return {"status": "already_joined", "message": "You're already on the waitlist!"}
+
+    return {
+        "status": "joined",
+        "message": "Welcome to Call2Scope! You're locked in for the 5-day trial + 50% founding discount.",
     }
