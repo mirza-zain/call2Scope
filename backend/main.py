@@ -16,7 +16,7 @@ app.add_middleware(
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://192.168.0.109:3000",
-        "https://warelayy.vercel.app/"
+        "https://warelayy.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
