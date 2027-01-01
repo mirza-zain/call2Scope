@@ -1,13 +1,16 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from db import get_conn
 from schemas import WaitlistRequest
+from security import waitlist_limiter
 
 router = APIRouter(prefix="/v1", tags=["Waitlist"])
 
 
 @router.post("/waitlist")
-def join_waitlist(payload: WaitlistRequest):
+def join_waitlist(payload: WaitlistRequest, request: Request):
+    waitlist_limiter.check(request)
+
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(

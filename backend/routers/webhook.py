@@ -1,35 +1,58 @@
 import re
-from fastapi import APIRouter, Depends, HTTPException, Request
+import base64
+import httpx
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
 from auth import get_tenant
-from config import META_VERIFY_TOKEN
+from config import META_VERIFY_TOKEN, META_ACCESS_TOKEN, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
 from db import get_conn
 from schemas import IncomingWebhook
+from security import normalize_phone, verify_meta_signature
+from services.cloudinary import upload_payment_screenshot
 from services.whatsapp import build_payment_instructions, send_whatsapp_message
 
 router = APIRouter(tags=["Webhook"])
+
+_ORDER_SELECT = """
+    SELECT
+        s.*,
+        COALESCE(t.owner_whatsapp_number, t.owner_whatsapp) AS owner_wa_effective,
+        t.business_name,
+        t.meta_phone_number_id,
+        t.payment_mode,
+        t.payment_details,
+        t.bank_name,
+        t.account_title,
+        t.account_number,
+        t.iban
+    FROM sessions s
+    JOIN tenants t ON s.tenant_id = t.tenant_id
+"""
 
 
 def _fetch_session_with_tenant(order_code: str):
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """
-                SELECT
-                    s.*,
-                    t.owner_whatsapp,
-                    t.business_name,
-                    t.payment_mode,
-                    t.bank_name,
-                    t.account_title,
-                    t.account_number,
-                    t.iban
-                FROM sessions s
-                JOIN tenants t ON s.tenant_id = t.tenant_id
-                WHERE s.order_code = %s
-                """,
+                f"{_ORDER_SELECT} WHERE s.order_code = %s LIMIT 1",
                 (order_code,),
+            )
+            return cur.fetchone()
+
+
+def _fetch_latest_active_session_for_phone(from_digits: str):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+                {_ORDER_SELECT}
+                WHERE regexp_replace(COALESCE(s.customer_phone, ''), '[^0-9]', '', 'g') = %s
+                  AND s.status IN ('awaiting_whatsapp', 'under_review')
+                ORDER BY s.updated_at DESC NULLS LAST, s.created_at DESC
+                LIMIT 1
+                """,
+                (from_digits,),
             )
             return cur.fetchone()
 
@@ -41,6 +64,274 @@ def _format_items(items: list, currency: str) -> str:
             for item in items
         ]
     )
+
+
+def _handle_owner_command(
+    order_code: str,
+    text_upper: str,
+    from_digits: str,
+    session: dict,
+    phone_number_id: str | None,
+) -> None:
+    if "APPROVE" in text_upper:
+        new_status = "confirmed"
+    elif "REJECT" in text_upper:
+        new_status = "rejected"
+    else:
+        send_whatsapp_message(
+            from_digits,
+            f"To manage {order_code}, reply: APPROVE {order_code} or REJECT {order_code}",
+            phone_number_id,
+        )
+        return
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE sessions
+                SET status = %s, updated_at = NOW()
+                WHERE order_code = %s AND tenant_id = %s
+                """,
+                (new_status, order_code, session["tenant_id"]),
+            )
+            conn.commit()
+
+    send_whatsapp_message(
+        from_digits,
+        f"Done! Order {order_code} is now marked as {new_status.upper()}.",
+        phone_number_id,
+    )
+    if session.get("customer_phone"):
+        cust_msg = (
+            f"Great news! Your order {order_code} has been confirmed."
+            if new_status == "confirmed"
+            else f"Update: Your order {order_code} could not be confirmed. Please contact support."
+        )
+        send_whatsapp_message(session["customer_phone"], cust_msg, phone_number_id)
+
+
+def _fetch_media_from_meta(graph_api_url: str) -> bytes:
+    """Fetch image bytes from Meta Graph API."""
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            res = client.get(graph_api_url, params={"access_token": META_ACCESS_TOKEN})
+            if res.status_code == 200:
+                return res.content
+            else:
+                print(f"[META MEDIA FETCH ERROR] status={res.status_code}")
+                return b""
+    except Exception as e:
+        print(f"[META MEDIA FETCH EXCEPTION] {type(e).__name__}: {e}")
+        return b""
+
+
+def _upload_to_cloudinary(image_bytes: bytes, filename: str) -> str:
+    """Upload image bytes to Cloudinary and return the secure_url."""
+    try:
+        result = upload_payment_screenshot(image_bytes, filename)
+        return result["secure_url"]
+    except Exception as e:
+        print(f"[CLOUDINARY UPLOAD ERROR] {e}")
+        return ""
+
+
+def _process_meta_event(data: dict) -> None:
+    try:
+        entry = data["entry"][0]["changes"][0]["value"]
+        messages = entry.get("messages")
+        if not messages:
+            return
+
+        msg = messages[0]
+        from_digits = normalize_phone(msg.get("from", ""))
+        msg_type = msg.get("type", "")
+        phone_number_id = entry.get("metadata", {}).get("phone_number_id")
+    except (KeyError, IndexError, TypeError):
+        return
+
+    if not from_digits:
+        return
+
+    text_body = (
+        msg.get("text", {}).get("body", "").strip() if msg_type == "text" else ""
+    )
+    text_upper = text_body.upper()
+
+    # 1. Check for explicit ORD-XXXX code (handles owner commands first)
+    match = re.search(r"ORD-[A-Z0-9]{4}", text_upper) if text_body else None
+    if match:
+        order_code = match.group(0)
+        session = _fetch_session_with_tenant(order_code)
+        if not session:
+            send_whatsapp_message(
+                from_digits,
+                f"Order {order_code} was not found.",
+                phone_number_id,
+            )
+            return
+
+        owner_digits = normalize_phone(session.get("owner_wa_effective"))
+        if owner_digits and from_digits == owner_digits:
+            _handle_owner_command(
+                order_code, text_upper, from_digits, session, phone_number_id
+            )
+            return
+
+        # Customer referencing an explicit order code
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE sessions
+                    SET customer_phone = %s,
+                        status = 'under_review',
+                        updated_at = NOW()
+                    WHERE order_code = %s AND tenant_id = %s
+                    """,
+                    (from_digits, order_code, session["tenant_id"]),
+                )
+                conn.commit()
+
+        items_summary = _format_items(session["items"], session["currency"])
+        payment_block = build_payment_instructions(session)
+
+        send_whatsapp_message(
+            from_digits,
+            (
+                f"Got it! Order {order_code} received:\n{items_summary}\n\n"
+                f"Subtotal: {session['currency']} {session['subtotal']}\n\n"
+                f"{payment_block}"
+            ),
+            phone_number_id,
+        )
+
+        if owner_digits:
+            send_whatsapp_message(
+                owner_digits,
+                (
+                    f"New Order Alert: {order_code}\n"
+                    f"Customer: +{from_digits}\n"
+                    f"{items_summary}\n"
+                    f"Total: {session['currency']} {session['subtotal']}\n\n"
+                    f"Reply 'APPROVE {order_code}' to confirm or 'REJECT {order_code}' to cancel."
+                ),
+                phone_number_id,
+            )
+        return
+
+    # 2. Stateful fallback: no ORD-XXXX in message — look up sender's active order
+    active_session = _fetch_latest_active_session_for_phone(from_digits)
+    if active_session:
+        order_code = active_session["order_code"]
+        owner_digits = normalize_phone(active_session.get("owner_wa_effective"))
+
+        if msg_type == "text" and text_body:
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE sessions
+                        SET delivery_address = %s,
+                            updated_at = NOW()
+                        WHERE order_code = %s AND tenant_id = %s
+                        """,
+                        (text_body, order_code, active_session["tenant_id"]),
+                    )
+                    conn.commit()
+
+            has_proof = bool(active_session.get("payment_proof"))
+            reminder = (
+                "We already have your payment screenshot and are reviewing your order."
+                if has_proof
+                else "Please send a screenshot of your payment here if you haven't yet so we can confirm your order."
+            )
+            send_whatsapp_message(
+                from_digits,
+                f"Thanks! We saved your delivery address for order {order_code}:\n\"{text_body}\"\n\n{reminder}",
+                phone_number_id,
+            )
+            return
+
+        if msg_type == "image":
+            image_obj = msg.get("image") or {}
+            media_id = image_obj.get("id", "unknown")
+
+            # Fetch the image bytes from Meta Graph API
+            graph_api_url = f"https://graph.facebook.com/v21.0/{media_id}"
+            image_bytes = _fetch_media_from_meta(graph_api_url)
+
+            if not image_bytes:
+                send_whatsapp_message(
+                    from_digits,
+                    "Could not retrieve the image from Meta. Please try again.",
+                    phone_number_id,
+                )
+                return
+
+            # Generate a filename based on order code and timestamp
+            import time
+            filename = f"order_{order_code}_{int(time.time())}.jpg"
+
+            # Upload to Cloudinary
+            cloudinary_url = _upload_to_cloudinary(image_bytes, filename)
+
+            if not cloudinary_url:
+                send_whatsapp_message(
+                    from_digits,
+                    "Could not upload the payment screenshot to our server. Please try again.",
+                    phone_number_id,
+                )
+                return
+
+            # Save the Cloudinary secure_url into payment_proof and flip status
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE sessions
+                        SET payment_proof = %s,
+                            status = 'under_review',
+                            updated_at = NOW()
+                        WHERE order_code = %s AND tenant_id = %s
+                        """,
+                        (cloudinary_url, order_code, active_session["tenant_id"]),
+                    )
+                    conn.commit()
+
+            # Notify the customer
+            send_whatsapp_message(
+                from_digits,
+                f"Payment screenshot received for order {order_code}. We'll confirm shortly!",
+                phone_number_id,
+            )
+
+            # Notify the owner
+            if owner_digits:
+                addr = active_session.get("delivery_address") or "Not provided yet"
+                send_whatsapp_message(
+                    owner_digits,
+                    (
+                        f"Payment Proof Received: {order_code}\n"
+                        f"Customer: +{from_digits}\n"
+                        f"Total: {active_session['currency']} {active_session['subtotal']}\n"
+                        f"Proof: {cloudinary_url}\n"
+                        f"Address: {addr}\n\n"
+                        f"Reply 'APPROVE {order_code}' to confirm or 'REJECT {order_code}' to cancel."
+                    ),
+                    phone_number_id,
+                )
+            return
+
+        return
+
+    # 3. No active order found for sender
+    if msg_type == "text" and text_body:
+        send_whatsapp_message(
+            from_digits,
+            "Couldn't find an order code. Please include your code (e.g., ORD-D944).",
+            phone_number_id,
+        )
 
 
 @router.get("/webhook")
@@ -57,115 +348,21 @@ def verify_meta_webhook(request: Request):
 
 
 @router.post("/webhook")
-async def receive_meta_webhook(request: Request):
-    data = await request.json()
+async def receive_meta_webhook(request: Request, background_tasks: BackgroundTasks):
+    raw_body = await request.body()
+    sig_header = request.headers.get("X-Hub-Signature-256")
+
+    if not verify_meta_signature(raw_body, sig_header):
+        raise HTTPException(status_code=403, detail="Invalid webhook signature")
 
     try:
-        entry = data["entry"][0]["changes"][0]["value"]
-        messages = entry.get("messages")
-        if not messages:
-            return {"status": "ignored_status_update"}
+        data = await request.json()
+    except Exception:
+        return {"status": "ignored_invalid_json"}
 
-        msg = messages[0]
-        from_phone = msg.get("from", "")
-        msg_type = msg.get("type", "")
-        phone_number_id = entry.get("metadata", {}).get("phone_number_id")
-    except (KeyError, IndexError, TypeError):
-        return {"status": "ignored_invalid_payload"}
-
-    text_body = msg.get("text", {}).get("body", "").strip() if msg_type == "text" else ""
-    if not text_body:
-        return {"status": "non_text_received", "type": msg_type}
-
-    text_upper = text_body.upper()
-    match = re.search(r"ORD-[A-Z0-9]{4}", text_upper)
-    if not match:
-        send_whatsapp_message(
-            from_phone,
-            "Couldn't find an order code. Please include your code (e.g., ORD-D944).",
-            phone_number_id,
-        )
-        return {"status": "no_order_code"}
-
-    order_code = match.group(0)
-    session = _fetch_session_with_tenant(order_code)
-    if not session:
-        send_whatsapp_message(from_phone, f"Order {order_code} was not found.", phone_number_id)
-        return {"status": "order_not_found"}
-
-    owner_wa = (session.get("owner_whatsapp") or "").lstrip("+")
-
-    if owner_wa and from_phone.lstrip("+") == owner_wa:
-        if "APPROVE" in text_upper:
-            new_status = "confirmed"
-        elif "REJECT" in text_upper:
-            new_status = "rejected"
-        else:
-            send_whatsapp_message(
-                from_phone,
-                f"To manage {order_code}, reply: APPROVE {order_code} or REJECT {order_code}",
-                phone_number_id,
-            )
-            return {"status": "owner_help_sent"}
-
-        with get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE sessions SET status = %s WHERE order_code = %s",
-                    (new_status, order_code),
-                )
-                conn.commit()
-
-        send_whatsapp_message(
-            from_phone,
-            f"Done! Order {order_code} is now marked as {new_status.upper()}.",
-            phone_number_id,
-        )
-        if session.get("customer_phone"):
-            cust_msg = (
-                f"Great news! Your order {order_code} has been confirmed."
-                if new_status == "confirmed"
-                else f"Update: Your order {order_code} could not be confirmed. Please contact support."
-            )
-            send_whatsapp_message(session["customer_phone"], cust_msg, phone_number_id)
-
-        return {"status": "owner_command_processed", "new_status": new_status}
-
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE sessions SET customer_phone = %s, status = 'under_review' WHERE order_code = %s",
-                (from_phone, order_code),
-            )
-            conn.commit()
-
-    items_summary = _format_items(session["items"], session["currency"])
-    payment_block = build_payment_instructions(session)
-
-    send_whatsapp_message(
-        from_phone,
-        (
-            f"Got it! Order {order_code} received:\n{items_summary}\n\n"
-            f"Subtotal: {session['currency']} {session['subtotal']}\n\n"
-            f"{payment_block}"
-        ),
-        phone_number_id,
-    )
-
-    if owner_wa:
-        send_whatsapp_message(
-            owner_wa,
-            (
-                f"New Order Alert: {order_code}\n"
-                f"Customer: +{from_phone}\n"
-                f"{items_summary}\n"
-                f"Total: {session['currency']} {session['subtotal']}\n\n"
-                f"Reply 'APPROVE {order_code}' to confirm or 'REJECT {order_code}' to cancel."
-            ),
-            phone_number_id,
-        )
-
-    return {"status": "customer_order_updated"}
+    # Respond 200 OK immediately so Meta doesn't aggressively retry
+    background_tasks.add_task(_process_meta_event, data)
+    return {"status": "received"}
 
 
 @router.post("/v1/webhook/simulate")
@@ -176,27 +373,38 @@ def simulate_whatsapp_webhook(
     text_upper = payload.text.upper().strip()
     match = re.search(r"ORD-[A-Z0-9]{4}", text_upper)
     if not match:
-        return {"reply": "Couldn't find an order code. Please include your code (e.g., ORD-D944)."}
+        return {
+            "reply": "Couldn't find an order code. Please include your code (e.g., ORD-D944)."
+        }
 
     order_code = match.group(0)
     session = _fetch_session_with_tenant(order_code)
     if not session or session["tenant_id"] != tenant["tenant_id"]:
         return {"reply": f"Order {order_code} was not found."}
 
-    owner_wa = (tenant.get("owner_whatsapp") or "").lstrip("+")
+    owner_digits = normalize_phone(
+        tenant.get("owner_whatsapp_number") or tenant.get("owner_whatsapp")
+    )
+    sender_digits = normalize_phone(payload.customer_phone)
 
-    if owner_wa and payload.customer_phone.lstrip("+") == owner_wa:
+    if owner_digits and sender_digits == owner_digits:
         if "APPROVE" in text_upper:
             new_status = "confirmed"
         elif "REJECT" in text_upper:
             new_status = "rejected"
         else:
-            return {"reply": f"To manage {order_code}, reply: APPROVE {order_code} or REJECT {order_code}"}
+            return {
+                "reply": f"To manage {order_code}, reply: APPROVE {order_code} or REJECT {order_code}"
+            }
 
         with get_conn() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE sessions SET status = %s WHERE order_code = %s AND tenant_id = %s",
+                    """
+                    UPDATE sessions
+                    SET status = %s, updated_at = NOW()
+                    WHERE order_code = %s AND tenant_id = %s
+                    """,
                     (new_status, order_code, tenant["tenant_id"]),
                 )
                 conn.commit()
@@ -211,8 +419,12 @@ def simulate_whatsapp_webhook(
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE sessions SET customer_phone = %s, status = 'under_review' WHERE order_code = %s",
-                (payload.customer_phone, order_code),
+                """
+                UPDATE sessions
+                SET customer_phone = %s, status = 'under_review', updated_at = NOW()
+                WHERE order_code = %s AND tenant_id = %s
+                """,
+                (sender_digits, order_code, tenant["tenant_id"]),
             )
             conn.commit()
 
@@ -228,5 +440,5 @@ def simulate_whatsapp_webhook(
             f"Subtotal: {session['currency']} {session['subtotal']}\n\n"
             f"{payment_block}"
         ),
-        "owner_alert_sent_to": tenant["owner_whatsapp"],
+        "owner_alert_sent_to": owner_digits or None,
     }

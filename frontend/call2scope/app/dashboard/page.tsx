@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,8 +17,41 @@ import {
 
 type Tab = "orders" | "settings" | "quickstart";
 
+interface TestCartItem {
+  sku: string;
+  name: string;
+  qty: number;
+  unit_price: number;
+}
+
+interface TestCheckoutResult {
+  session_id: string;
+  order_code: string;
+  subtotal: number;
+  currency: string;
+  status: string;
+  whatsapp_url: string;
+  [key: string]: unknown;
+}
+
+declare global {
+  interface Window {
+    fbAsyncInit?: () => void;
+    FB?: {
+      init: (config: Record<string, unknown>) => void;
+      login: (
+        cb: (response: { authResponse?: { code?: string } }) => void,
+        options: Record<string, unknown>
+      ) => void;
+    };
+  }
+}
+
 const BOOKING_URL =
   process.env.NEXT_PUBLIC_BOOKING_URL || "https://cal.com";
+const META_APP_ID =
+  process.env.NEXT_PUBLIC_META_APP_ID || "1748944249923450";
+const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "";
 
 const STATUS_STYLE: Record<string, string> = {
   confirmed: "bg-accent-soft text-accent border-[#233d33]",
@@ -43,7 +76,25 @@ export default function DashboardPage() {
   const [settingsErr, setSettingsErr] = useState("");
   const [rotatingKey, setRotatingKey] = useState(false);
   const [actionOrder, setActionOrder] = useState<string | null>(null);
-  const [metaBanner, setMetaBanner] = useState("");
+
+  // Meta Embedded Signup state
+  const [connectingMeta, setConnectingMeta] = useState(false);
+  const [metaMsg, setMetaMsg] = useState("");
+  const [metaErr, setMetaErr] = useState("");
+  const metaSessionRef = useRef<{ waba_id?: string; phone_number_id?: string }>(
+    {}
+  );
+
+  // Interactive Test Store state
+  const [testApiKey, setTestApiKey] = useState("");
+  const [testCurrency, setTestCurrency] = useState("PKR");
+  const [testItems, setTestItems] = useState<TestCartItem[]>([
+    { sku: "BW-CRM", name: "Cream Crochet Kufi", qty: 2, unit_price: 2500 },
+    { sku: "BW-BLK", name: "Obsidian Crochet Kufi", qty: 1, unit_price: 2500 },
+  ]);
+  const [testLoading, setTestLoading] = useState(false);
+  const [testError, setTestError] = useState("");
+  const [testResult, setTestResult] = useState<TestCheckoutResult | null>(null);
 
   // Editable settings state
   const [businessName, setBusinessName] = useState("");
@@ -63,7 +114,9 @@ export default function DashboardPage() {
     setOwnerWaNumber(s.owner_whatsapp_number || "");
     setMetaPhoneId(s.meta_phone_number_id || "");
     setMetaWabaId(s.meta_waba_id || "");
-    setPaymentMode(s.payment_mode === "payment_link" ? "payment_link" : "manual_ss");
+    setPaymentMode(
+      s.payment_mode === "payment_link" ? "payment_link" : "manual_ss"
+    );
     setPaymentDetails(s.payment_details || "");
   }, []);
 
@@ -102,6 +155,7 @@ export default function DashboardPage() {
       const freshKey = getOneTimeApiKey();
       if (freshKey) {
         setOneTimeKey(freshKey);
+        setTestApiKey(freshKey);
       }
     } finally {
       setLoading(false);
@@ -111,6 +165,141 @@ export default function DashboardPage() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  // Listen for Meta Embedded Signup session info postMessage events
+  useEffect(() => {
+    if (!META_CONFIG_ID) return;
+
+    function handleMessage(event: MessageEvent) {
+      if (
+        event.origin !== "https://www.facebook.com" &&
+        event.origin !== "https://web.facebook.com"
+      ) {
+        return;
+      }
+      try {
+        const payload =
+          typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        if (payload?.type === "WA_EMBEDDED_SIGNUP") {
+          const data = payload?.data || {};
+          if (data.waba_id || data.phone_number_id) {
+            metaSessionRef.current = {
+              waba_id: data.waba_id,
+              phone_number_id: data.phone_number_id,
+            };
+          }
+        }
+      } catch {
+        // ignore non-JSON messages
+      }
+    }
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  function loadFacebookSdk(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (window.FB) {
+        window.FB.init({
+          appId: META_APP_ID,
+          autoLogAppEvents: true,
+          xfbml: true,
+          version: "v21.0",
+        });
+        resolve();
+        return;
+      }
+
+      window.fbAsyncInit = () => {
+        window.FB?.init({
+          appId: META_APP_ID,
+          autoLogAppEvents: true,
+          xfbml: true,
+          version: "v21.0",
+        });
+        resolve();
+      };
+
+      const existing = document.getElementById("facebook-jssdk");
+      if (existing) {
+        existing.addEventListener("load", () => resolve());
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.id = "facebook-jssdk";
+      script.src = "https://connect.facebook.net/en_US/sdk.js";
+      script.async = true;
+      script.defer = true;
+      script.crossOrigin = "anonymous";
+      script.onerror = () => reject(new Error("Could not load Meta SDK"));
+      document.body.appendChild(script);
+    });
+  }
+
+  async function handleConnectWhatsApp() {
+    if (!META_CONFIG_ID) return;
+    setConnectingMeta(true);
+    setMetaMsg("");
+    setMetaErr("");
+    metaSessionRef.current = {};
+
+    try {
+      await loadFacebookSdk();
+      if (!window.FB) {
+        setMetaErr("Meta SDK failed to initialize.");
+        setConnectingMeta(false);
+        return;
+      }
+
+      window.FB.login(
+        async (response) => {
+          const code = response?.authResponse?.code;
+          if (!code) {
+            setMetaErr("WhatsApp signup was cancelled before completing.");
+            setConnectingMeta(false);
+            return;
+          }
+
+          try {
+            const res = await apiFetch("/v1/tenant/whatsapp/connect", {
+              method: "POST",
+              body: JSON.stringify({
+                code,
+                waba_id: metaSessionRef.current.waba_id || null,
+                phone_number_id: metaSessionRef.current.phone_number_id || null,
+              }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+              setMetaErr(formatApiError(data?.detail));
+              return;
+            }
+            if (data?.settings) applySettingsToForm(data.settings);
+            setMetaMsg(data?.message || "WhatsApp Business account connected.");
+          } catch {
+            setMetaErr("Failed to save WhatsApp connection.");
+          } finally {
+            setConnectingMeta(false);
+          }
+        },
+        {
+          config_id: META_CONFIG_ID,
+          response_type: "code",
+          override_default_response_type: true,
+          extras: {
+            setup: {},
+            featureType: "",
+            sessionInfoVersion: "3",
+          },
+        }
+      );
+    } catch {
+      setMetaErr("Could not load Meta Embedded Signup SDK.");
+      setConnectingMeta(false);
+    }
+  }
 
   async function handleRefreshOrders() {
     const res = await apiFetch("/v1/orders");
@@ -185,15 +374,74 @@ export default function DashboardPage() {
       }
       if (data?.api_key) {
         setOneTimeKey(data.api_key);
+        setTestApiKey(data.api_key);
       }
       if (settings && data?.api_key_prefix) {
         setSettings({ ...settings, api_key_prefix: data.api_key_prefix });
       }
-      setSettingsMsg("New API key generated. Copy it now—it won't be shown again.");
+      setSettingsMsg(
+        "New API key generated. Copy it now—it won't be shown again."
+      );
     } catch {
       setSettingsErr("Could not rotate API key.");
     } finally {
       setRotatingKey(false);
+    }
+  }
+
+  async function handleCreateTestOrder(e: React.FormEvent) {
+    e.preventDefault();
+    setTestError("");
+    setTestResult(null);
+
+    const keyToUse = testApiKey.trim();
+    if (!keyToUse) {
+      setTestError(
+        "Enter your c2s_live_... API key above (or rotate one in Settings)."
+      );
+      return;
+    }
+
+    const validItems = testItems
+      .filter((it) => it.name.trim() && it.qty > 0 && it.unit_price >= 0)
+      .map((it) => ({
+        sku: it.sku.trim() || "SKU-1",
+        name: it.name.trim(),
+        qty: Number(it.qty),
+        unit_price: Number(it.unit_price),
+      }));
+
+    if (validItems.length === 0) {
+      setTestError("Add at least one valid item with quantity > 0.");
+      return;
+    }
+
+    setTestLoading(true);
+    try {
+      const res = await fetch(`${getApiBase()}/v1/checkout/session`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${keyToUse}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          external_order_id: `TEST-${Math.floor(100 + Math.random() * 900)}`,
+          currency: testCurrency.trim().toUpperCase() || "PKR",
+          customer_note: "Test order from WARelay Dashboard",
+          items: validItems,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setTestError(formatApiError(data?.detail));
+        return;
+      }
+      setTestResult(data);
+      void handleRefreshOrders();
+    } catch {
+      setTestError("Could not reach the backend API. Check your server URL.");
+    } finally {
+      setTestLoading(false);
     }
   }
 
@@ -203,6 +451,11 @@ export default function DashboardPage() {
     clearOneTimeApiKey();
     router.push("/login");
   }
+
+  const testTotal = testItems.reduce(
+    (sum, it) => sum + (Number(it.qty) || 0) * (Number(it.unit_price) || 0),
+    0
+  );
 
   const displayApiKey = oneTimeKey || "YOUR_API_KEY";
   const apiBase = getApiBase();
@@ -218,7 +471,8 @@ export default function DashboardPage() {
     currency: "PKR",
     customer_note: "Call before delivery",
     items: [
-      { sku: "ITEM-1", name: "Sample Product", qty: 1, unit_price: 2500 }
+      { sku: "BW-CRM", name: "Cream Crochet Kufi", qty: 2, unit_price: 2500 },
+      { sku: "BW-BLK", name: "Obsidian Crochet Kufi", qty: 1, unit_price: 2500 }
     ]
   })
 });
@@ -233,7 +487,8 @@ window.location.href = data.whatsapp_url;`;
     "external_order_id": "SHOP-101",
     "currency": "PKR",
     "items": [
-      { "sku": "ITEM-1", "name": "Sample Product", "qty": 1, "unit_price": 2500 }
+      { "sku": "BW-CRM", "name": "Cream Crochet Kufi", "qty": 2, "unit_price": 2500 },
+      { "sku": "BW-BLK", "name": "Obsidian Crochet Kufi", "qty": 1, "unit_price": 2500 }
     ]
   }'`;
 
@@ -267,7 +522,7 @@ window.location.href = data.whatsapp_url;`;
 
           <div className="flex items-center gap-4 text-sm shrink-0">
             <Link
-              href="/doc"
+              href="/docs"
               className="text-muted hover:text-foreground transition-colors"
             >
               Docs
@@ -386,19 +641,15 @@ window.location.href = data.whatsapp_url;`;
                   No orders yet
                 </p>
                 <p className="mt-1.5 text-sm text-muted max-w-md mx-auto">
-                  Configure your WhatsApp number in Settings, then send your
-                  first cart to{" "}
-                  <code className="font-mono text-xs text-foreground">
-                    POST /v1/checkout/session
-                  </code>
-                  .
+                  Configure your WhatsApp number in Settings, then try your
+                  first test order in Quickstart.
                 </p>
                 <button
                   type="button"
                   onClick={() => setTab("quickstart")}
                   className="mt-5 px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium cursor-pointer"
                 >
-                  View Quickstart
+                  Open Quickstart &amp; Test Store
                 </button>
               </div>
             ) : (
@@ -717,30 +968,52 @@ window.location.href = data.whatsapp_url;`;
                   Connect WhatsApp
                 </h2>
                 <p className="text-xs text-muted leading-relaxed">
-                  Link your own WhatsApp Business number via Meta Embedded
+                  Link your WhatsApp Business number directly via Meta Embedded
                   Signup (App ID{" "}
                   <code className="font-mono text-foreground">
-                    1748944249923450
+                    {META_APP_ID}
                   </code>
-                  ). Currently running in System User mode while Embedded Signup
-                  review completes.
+                  ).
                 </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMetaBanner(
-                      "Meta Embedded Signup flow is staged for release. Add your Phone Number ID manually on the left or book a quick setup call below."
-                    )
-                  }
-                  className="w-full py-2.5 rounded-md bg-foreground hover:bg-white text-background text-sm font-medium transition-colors cursor-pointer"
-                >
-                  Connect WhatsApp
-                </button>
-                {metaBanner && (
-                  <p className="text-xs text-muted leading-relaxed pt-1">
-                    {metaBanner}
+
+                {META_CONFIG_ID ? (
+                  <button
+                    type="button"
+                    disabled={connectingMeta}
+                    onClick={handleConnectWhatsApp}
+                    className="w-full py-2.5 rounded-md bg-foreground hover:bg-white disabled:opacity-60 text-background text-sm font-medium transition-colors cursor-pointer"
+                  >
+                    {connectingMeta
+                      ? "Connecting WhatsApp..."
+                      : "Connect WhatsApp"}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full py-2.5 rounded-md bg-surface-elevated border border-border text-subtle text-sm font-medium cursor-not-allowed"
+                    >
+                      Connect WhatsApp
+                    </button>
+                    <p className="text-xs text-muted leading-relaxed">
+                      Manual Setup Active — Enter your Phone Number ID on the
+                      left or book a free 15-min setup call.
+                    </p>
+                  </>
+                )}
+
+                {metaErr && (
+                  <p role="alert" className="text-xs text-[#e58577]">
+                    {metaErr}
                   </p>
                 )}
+                {metaMsg && (
+                  <p role="status" className="text-xs text-accent">
+                    {metaMsg}
+                  </p>
+                )}
+
                 <div className="pt-2 border-t border-border/80">
                   <a
                     href={BOOKING_URL}
@@ -756,84 +1029,299 @@ window.location.href = data.whatsapp_url;`;
           </section>
         )}
 
-        {/* TAB 3: QUICKSTART */}
+        {/* TAB 3: QUICKSTART + INTERACTIVE LIVE TEST STORE */}
         {tab === "quickstart" && (
-          <section className="space-y-5 max-w-3xl">
-            <div className="flex items-end justify-between flex-wrap gap-4">
-              <div>
-                <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                  Quickstart
-                </h1>
-                <p className="text-sm text-muted mt-0.5">
-                  Send one request when a customer clicks checkout and redirect
-                  to <code className="font-mono text-xs text-foreground">whatsapp_url</code>.
-                </p>
+          <section className="space-y-10 max-w-4xl">
+            {/* Code Snippet */}
+            <div className="space-y-5">
+              <div className="flex items-end justify-between flex-wrap gap-4">
+                <div>
+                  <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                    Quickstart
+                  </h1>
+                  <p className="text-sm text-muted mt-0.5">
+                    Send one request when a customer clicks checkout and
+                    redirect to{" "}
+                    <code className="font-mono text-xs text-foreground">
+                      whatsapp_url
+                    </code>
+                    .{" "}
+                    <Link
+                      href="/docs"
+                      className="text-accent hover:text-accent-hover underline underline-offset-4"
+                    >
+                      Full manual
+                    </Link>
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 text-xs font-mono">
+                  <button
+                    type="button"
+                    onClick={() => setQuickstartLang("js")}
+                    className={`pb-1 border-b cursor-pointer ${
+                      quickstartLang === "js"
+                        ? "border-accent text-foreground font-medium"
+                        : "border-transparent text-subtle hover:text-foreground"
+                    }`}
+                  >
+                    JavaScript
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuickstartLang("curl")}
+                    className={`pb-1 border-b cursor-pointer ${
+                      quickstartLang === "curl"
+                        ? "border-accent text-foreground font-medium"
+                        : "border-transparent text-subtle hover:text-foreground"
+                    }`}
+                  >
+                    cURL
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-4 text-xs font-mono">
-                <button
-                  type="button"
-                  onClick={() => setQuickstartLang("js")}
-                  className={`pb-1 border-b cursor-pointer ${
-                    quickstartLang === "js"
-                      ? "border-accent text-foreground font-medium"
-                      : "border-transparent text-subtle hover:text-foreground"
-                  }`}
-                >
-                  JavaScript
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickstartLang("curl")}
-                  className={`pb-1 border-b cursor-pointer ${
-                    quickstartLang === "curl"
-                      ? "border-accent text-foreground font-medium"
-                      : "border-transparent text-subtle hover:text-foreground"
-                  }`}
-                >
-                  cURL
-                </button>
+
+              <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface/60">
+                  <span className="font-mono text-[11px] text-subtle">
+                    {quickstartLang === "js" ? "checkout.js" : "terminal"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await copyToClipboard(
+                        quickstartLang === "js" ? jsSnippet : curlSnippet
+                      );
+                      if (ok) {
+                        setCopiedSnippet(true);
+                        setTimeout(() => setCopiedSnippet(false), 1800);
+                      }
+                    }}
+                    className="text-[11px] font-mono text-accent hover:text-accent-hover cursor-pointer"
+                  >
+                    {copiedSnippet ? "Copied" : "Copy"}
+                  </button>
+                </div>
+                <pre className="p-4 text-xs sm:text-[13px] font-mono text-[#ecebe6] overflow-x-auto leading-relaxed">
+                  <code>
+                    {quickstartLang === "js" ? jsSnippet : curlSnippet}
+                  </code>
+                </pre>
               </div>
             </div>
 
-            {!oneTimeKey && (
-              <p className="text-xs text-muted">
-                Replace <code className="font-mono text-foreground">YOUR_API_KEY</code>{" "}
-                with your saved key, or rotate a new key in{" "}
-                <button
-                  type="button"
-                  onClick={() => setTab("settings")}
-                  className="text-accent underline underline-offset-4 cursor-pointer"
-                >
-                  Settings
-                </button>{" "}
-                to pre-fill this snippet.
-              </p>
-            )}
-
-            <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface/60">
-                <span className="font-mono text-[11px] text-subtle">
-                  {quickstartLang === "js" ? "checkout.js" : "terminal"}
-                </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const ok = await copyToClipboard(
-                      quickstartLang === "js" ? jsSnippet : curlSnippet
-                    );
-                    if (ok) {
-                      setCopiedSnippet(true);
-                      setTimeout(() => setCopiedSnippet(false), 1800);
-                    }
-                  }}
-                  className="text-[11px] font-mono text-accent hover:text-accent-hover cursor-pointer"
-                >
-                  {copiedSnippet ? "Copied" : "Copy"}
-                </button>
+            {/* Interactive Live Test Store */}
+            <div
+              id="test"
+              className="rounded-xl border border-border bg-surface p-5 sm:p-6 space-y-5 scroll-mt-20"
+            >
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                  Try a Test Checkout
+                </h2>
+                <p className="text-sm text-muted mt-0.5">
+                  Calls your live{" "}
+                  <code className="font-mono text-xs text-foreground">
+                    POST /v1/checkout/session
+                  </code>{" "}
+                  endpoint with the cart below so you can open the exact
+                  customer WhatsApp flow immediately.
+                </p>
               </div>
-              <pre className="p-4 text-xs sm:text-[13px] font-mono text-[#ecebe6] overflow-x-auto leading-relaxed">
-                <code>{quickstartLang === "js" ? jsSnippet : curlSnippet}</code>
-              </pre>
+
+              <form onSubmit={handleCreateTestOrder} className="space-y-4">
+                <div className="grid sm:grid-cols-12 gap-4">
+                  <div className="sm:col-span-9">
+                    <label
+                      htmlFor="t-api-key"
+                      className="block text-xs text-muted mb-1.5"
+                    >
+                      API Key (
+                      <code className="font-mono text-foreground">
+                        c2s_live_...
+                      </code>
+                      )
+                    </label>
+                    <input
+                      id="t-api-key"
+                      type="text"
+                      value={testApiKey}
+                      onChange={(e) => setTestApiKey(e.target.value)}
+                      placeholder="Paste your c2s_live_... key (or rotate one in Settings)"
+                      className="w-full px-3 py-2.5 rounded-md bg-background border border-border font-mono text-xs text-foreground placeholder:text-subtle focus:outline-none focus:border-accent"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label
+                      htmlFor="t-currency"
+                      className="block text-xs text-muted mb-1.5"
+                    >
+                      Currency
+                    </label>
+                    <input
+                      id="t-currency"
+                      type="text"
+                      maxLength={6}
+                      value={testCurrency}
+                      onChange={(e) => setTestCurrency(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-md bg-background border border-border font-mono text-xs text-foreground focus:outline-none focus:border-accent"
+                    />
+                  </div>
+                </div>
+
+                {/* Editable Cart Items */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted">Sample cart</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTestItems((prev) => [
+                          ...prev,
+                          {
+                            sku: `ITEM-${prev.length + 1}`,
+                            name: "New Item",
+                            qty: 1,
+                            unit_price: 1000,
+                          },
+                        ])
+                      }
+                      className="text-xs text-accent hover:text-accent-hover cursor-pointer"
+                    >
+                      + Add item
+                    </button>
+                  </div>
+
+                  {testItems.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 gap-2 items-center"
+                    >
+                      <input
+                        type="text"
+                        aria-label="Item name"
+                        value={item.name}
+                        onChange={(e) => {
+                          const next = [...testItems];
+                          next[idx] = { ...item, name: e.target.value };
+                          setTestItems(next);
+                        }}
+                        className="col-span-5 sm:col-span-5 px-2.5 py-2 rounded-md bg-background border border-border text-xs text-foreground focus:outline-none focus:border-accent"
+                      />
+                      <input
+                        type="text"
+                        aria-label="SKU"
+                        value={item.sku}
+                        onChange={(e) => {
+                          const next = [...testItems];
+                          next[idx] = { ...item, sku: e.target.value };
+                          setTestItems(next);
+                        }}
+                        className="col-span-3 sm:col-span-2 px-2.5 py-2 rounded-md bg-background border border-border font-mono text-xs text-muted focus:outline-none focus:border-accent"
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        aria-label="Quantity"
+                        value={item.qty}
+                        onChange={(e) => {
+                          const next = [...testItems];
+                          next[idx] = {
+                            ...item,
+                            qty: Math.max(1, Number(e.target.value) || 1),
+                          };
+                          setTestItems(next);
+                        }}
+                        className="col-span-2 sm:col-span-2 px-2 py-2 rounded-md bg-background border border-border font-mono text-xs text-foreground focus:outline-none focus:border-accent"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        aria-label="Unit price"
+                        value={item.unit_price}
+                        onChange={(e) => {
+                          const next = [...testItems];
+                          next[idx] = {
+                            ...item,
+                            unit_price: Math.max(0, Number(e.target.value) || 0),
+                          };
+                          setTestItems(next);
+                        }}
+                        className="col-span-2 sm:col-span-2 px-2 py-2 rounded-md bg-background border border-border font-mono text-xs text-foreground focus:outline-none focus:border-accent"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Remove item"
+                        disabled={testItems.length <= 1}
+                        onClick={() =>
+                          setTestItems((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="hidden sm:flex col-span-1 items-center justify-center text-xs text-subtle hover:text-[#e58577] disabled:opacity-30 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border/80">
+                  <div className="font-mono text-sm text-foreground">
+                    Total:{" "}
+                    <span className="text-accent">
+                      {testCurrency.toUpperCase()} {testTotal.toLocaleString()}
+                    </span>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={testLoading}
+                    className="px-5 py-2.5 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink text-sm font-medium transition-colors cursor-pointer"
+                  >
+                    {testLoading ? "Creating order..." : "Create Test Order"}
+                  </button>
+                </div>
+
+                {testError && (
+                  <p role="alert" className="text-sm text-[#e58577]">
+                    {testError}
+                  </p>
+                )}
+              </form>
+
+              {testResult && (
+                <div className="pt-4 border-t border-border space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-mono text-subtle">
+                        GENERATED ORDER CODE
+                      </p>
+                      <p className="text-xl font-mono font-semibold text-accent">
+                        {testResult.order_code}
+                      </p>
+                    </div>
+                    {testResult.whatsapp_url && (
+                      <a
+                        href={testResult.whatsapp_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-foreground hover:bg-white text-background text-sm font-medium transition-colors"
+                      >
+                        <span>Open in WhatsApp</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
+                    <div className="px-4 py-2 border-b border-border bg-surface/60 font-mono text-[11px] text-subtle">
+                      Live JSON Response (200 OK)
+                    </div>
+                    <pre className="p-4 text-xs font-mono text-[#ecebe6] overflow-x-auto leading-relaxed">
+                      <code>{JSON.stringify(testResult, null, 2)}</code>
+                    </pre>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         )}

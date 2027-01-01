@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from auth import get_tenant
 from db import get_conn
 from schemas import CreateSessionRequest
+from security import normalize_phone
 
 router = APIRouter(prefix="/v1/checkout", tags=["Checkout"])
 
@@ -18,6 +19,13 @@ def create_checkout_session(
 ):
     if not payload.items:
         raise HTTPException(status_code=400, detail="Cart items cannot be empty")
+
+    wa_digits = normalize_phone(tenant.get("whatsapp_number"))
+    if not wa_digits:
+        raise HTTPException(
+            status_code=400,
+            detail="Tenant whatsapp_number is not configured. Update it in Dashboard Settings first.",
+        )
 
     subtotal = sum(item.qty * item.unit_price for item in payload.items)
     session_id = f"cs_{uuid.uuid4().hex[:8]}"
@@ -51,7 +59,7 @@ def create_checkout_session(
             conn.commit()
 
     message = f"Hi {tenant['business_name']}! I want to complete order {order_code}"
-    whatsapp_url = f"https://wa.me/{tenant['whatsapp_number']}?text={quote(message)}"
+    whatsapp_url = f"https://wa.me/{wa_digits}?text={quote(message)}"
 
     return {
         "session_id": session_id,

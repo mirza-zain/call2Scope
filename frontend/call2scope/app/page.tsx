@@ -119,7 +119,7 @@ export default function HomePage() {
               Workflows
             </a>
             <Link
-              href="/doc"
+              href="/docs"
               className="hover:text-foreground transition-colors"
             >
               Docs
@@ -128,7 +128,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-4 text-sm">
             <Link
-              href="/doc"
+              href="/docs"
               className="sm:hidden text-muted hover:text-foreground transition-colors"
             >
               Docs
@@ -457,7 +457,7 @@ export default function HomePage() {
             </div>
             <div className="md:col-span-5 flex md:justify-end">
               <Link
-                href="/doc"
+                href="/docs"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-border hover:border-accent text-sm text-foreground transition-colors"
               >
                 <span>Read API Reference</span>
@@ -620,9 +620,17 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="max-w-5xl mx-auto px-4 sm:px-6 py-8 border-t border-border/80 flex items-center justify-between text-xs text-subtle">
         <span>WARelay</span>
-        <Link href="/doc" className="hover:text-foreground transition-colors">
-          Documentation
-        </Link>
+        <div className="flex items-center gap-5">
+          <Link href="/docs" className="hover:text-foreground transition-colors">
+            Docs
+          </Link>
+          <Link href="/privacy" className="hover:text-foreground transition-colors">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-foreground transition-colors">
+            Terms
+          </Link>
+        </div>
       </footer>
     </div>
   );

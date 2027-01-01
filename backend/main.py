@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from config import ALLOWED_ORIGINS
 from db import get_conn
-from routers import checkout, tenant, waitlist, webhook
+from routers import auth, checkout, orders, tenant, waitlist, webhook, uploads
 
 app = FastAPI(
     title="WARelay API",
@@ -12,21 +13,19 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://192.168.0.109:3000",
-        "https://warelayy.vercel.app"
-    ],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
+app.include_router(auth.router)
 app.include_router(checkout.router)
+app.include_router(orders.router)
 app.include_router(tenant.router)
 app.include_router(webhook.router)
 app.include_router(waitlist.router)
+app.include_router(uploads.router)
 
 
 @app.get("/health")
