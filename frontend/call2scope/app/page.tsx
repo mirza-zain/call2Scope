@@ -133,12 +133,18 @@ export default function HomePage() {
             >
               Docs
             </Link>
-            <a
-              href="#waitlist"
+            <Link
+              href="/login"
+              className="text-muted hover:text-foreground transition-colors"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/signup"
               className="px-3.5 py-1.5 rounded-md bg-foreground hover:bg-white text-background font-medium text-xs sm:text-sm transition-colors"
             >
-              Join waitlist
-            </a>
+              Sign up
+            </Link>
           </div>
         </div>
       </header>
