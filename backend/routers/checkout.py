@@ -20,11 +20,12 @@ def create_checkout_session(
     if not payload.items:
         raise HTTPException(status_code=400, detail="Cart items cannot be empty")
 
-    wa_digits = normalize_phone(tenant.get("whatsapp_number"))
+    wa_raw = tenant.get("whatsapp_number")
+    wa_digits = normalize_phone(wa_raw)
     if not wa_digits:
         raise HTTPException(
             status_code=400,
-            detail="Tenant whatsapp_number is not configured. Update it in Dashboard Settings first.",
+            detail=f"Tenant whatsapp_number is not configured. raw={wa_raw!r}, keys={list(tenant.keys())}",
         )
 
     subtotal = sum(item.qty * item.unit_price for item in payload.items)
