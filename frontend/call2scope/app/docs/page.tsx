@@ -214,7 +214,7 @@ function CodeBox({ label, code }: { label: string; code: string }) {
               setTimeout(() => setCopied(false), 1800);
             }
           }}
-          className="text-[11px] font-mono text-[#f6cb3a] hover:text-[#ffe28a] transition-colors cursor-pointer"
+          className="text-[11px] font-mono text-[#e5ad3a] hover:text-[#f0c76a] transition-colors cursor-pointer"
         >
           {copied ? "Copied" : "Copy"}
         </button>

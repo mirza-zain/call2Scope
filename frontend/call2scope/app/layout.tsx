@@ -23,7 +23,7 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://warelay.app";
 
 export const viewport: Viewport = {
-  themeColor: "#f7ede1",
+  themeColor: "#f3f1e7",
   colorScheme: "light",
 };
 

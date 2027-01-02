@@ -54,7 +54,7 @@ const META_APP_ID =
 const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "";
 
 const STATUS_STYLE: Record<string, string> = {
-  confirmed: "bg-[#e6f3ea] text-[#10762d] border-[#bfdcc5]",
+  confirmed: "bg-[#d9efe3] text-[#16875a] border-[#b7dcc6]",
   under_review: "bg-[#fbf0c9] text-[#8a5a00] border-[#e8d38f]",
   awaiting_whatsapp: "bg-surface-elevated text-muted border-border",
   rejected: "bg-[#fbe0dd] text-[#b43428] border-[#e8b8b1]",
@@ -1096,7 +1096,7 @@ window.location.href = data.whatsapp_url;`;
                         setTimeout(() => setCopiedSnippet(false), 1800);
                       }
                     }}
-                    className="text-[11px] font-mono text-[#f6cb3a] hover:text-[#ffe28a] cursor-pointer"
+                    className="text-[11px] font-mono text-[#e5ad3a] hover:text-[#f0c76a] cursor-pointer"
                   >
                     {copiedSnippet ? "Copied" : "Copy"}
                   </button>

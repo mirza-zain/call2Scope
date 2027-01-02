@@ -39,7 +39,7 @@ const WAVE_HEIGHTS = [
 /* Playful sticker illustrations      */
 /* ---------------------------------- */
 
-function NotebookSticker({ className = "" }: { className?: string }) {
+function ChatSticker({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -47,87 +47,23 @@ function NotebookSticker({ className = "" }: { className?: string }) {
       aria-hidden="true"
       role="presentation"
     >
-      <g transform="rotate(8 32 32)">
-        <rect
-          x="14"
-          y="8"
-          width="38"
-          height="48"
-          rx="5"
-          fill="#f27141"
-          stroke="#1c1917"
-          strokeWidth="2.2"
-        />
-        <rect x="14" y="8" width="9" height="48" rx="4" fill="#e85d2a" stroke="#1c1917" strokeWidth="2.2" />
-        <line x1="30" y1="18" x2="45" y2="18" stroke="#1c1917" strokeWidth="2.4" strokeLinecap="round" />
-        <line x1="30" y1="26" x2="41" y2="26" stroke="#1c1917" strokeWidth="2.4" strokeLinecap="round" opacity="0.65" />
-        <line x1="30" y1="34" x2="44" y2="34" stroke="#1c1917" strokeWidth="2.4" strokeLinecap="round" opacity="0.65" />
-        <line x1="30" y1="42" x2="39" y2="42" stroke="#1c1917" strokeWidth="2.4" strokeLinecap="round" opacity="0.65" />
-        <circle cx="18.5" cy="16" r="1.4" fill="#f7ede1" />
-        <circle cx="18.5" cy="26" r="1.4" fill="#f7ede1" />
-        <circle cx="18.5" cy="36" r="1.4" fill="#f7ede1" />
-        <circle cx="18.5" cy="46" r="1.4" fill="#f7ede1" />
-      </g>
-    </svg>
-  );
-}
-
-function NoteSticker({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      className={className}
-      aria-hidden="true"
-      role="presentation"
-    >
-      <g transform="rotate(-9 32 32)">
-        <rect
-          x="12"
-          y="12"
-          width="40"
-          height="42"
-          rx="4"
-          fill="#f6cb3a"
-          stroke="#1c1917"
-          strokeWidth="2.2"
-        />
-        <path d="M36 12h12a4 4 0 0 1 4 4v9H36z" fill="#e9b91f" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
-        <rect x="20" y="24" width="4" height="4" rx="1" fill="#10762d" stroke="#1c1917" strokeWidth="1.4" />
-        <line x1="28" y1="26" x2="45" y2="26" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
-        <rect x="20" y="34" width="4" height="4" rx="1" fill="#10762d" stroke="#1c1917" strokeWidth="1.4" />
-        <line x1="28" y1="36" x2="42" y2="36" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
-        <rect x="20" y="44" width="4" height="4" rx="1" fill="#1c1917" />
-        <line x1="28" y1="46" x2="38" y2="46" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
-      </g>
-    </svg>
-  );
-}
-
-function PlaneSticker({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      className={className}
-      aria-hidden="true"
-      role="presentation"
-    >
-      <g transform="rotate(-10 32 32)">
+      <g transform="rotate(-6 32 32)">
         <path
-          d="M55 12 9 29l16 6 6 15 8-11 13 5z"
-          fill="#ee80b7"
-          stroke="#1c1917"
-          strokeWidth="2.2"
+          d="M11 14h42a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H28l-11 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z"
+          fill="#16875a"
+          stroke="#17211b"
+          strokeWidth="2.4"
           strokeLinejoin="round"
         />
-        <path d="M55 12 25 35l-6 10 6-15z" fill="#f6b3d4" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M31 40l-6 10 11-4z" fill="#d95f9b" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M8 44c4 1 7 0 9-2M4 38c3 1 5 1 7 0" stroke="#1c1917" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="21" cy="32" r="3.4" fill="#f3f1e7" stroke="#17211b" strokeWidth="1.6" />
+        <circle cx="32" cy="32" r="3.4" fill="#c7e06a" stroke="#17211b" strokeWidth="1.6" />
+        <circle cx="43" cy="32" r="3.4" fill="#f3f1e7" stroke="#17211b" strokeWidth="1.6" />
       </g>
     </svg>
   );
 }
 
-function PieSticker({ className = "" }: { className?: string }) {
+function VoiceSticker({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -135,12 +71,102 @@ function PieSticker({ className = "" }: { className?: string }) {
       aria-hidden="true"
       role="presentation"
     >
-      <g transform="rotate(6 32 32)">
-        <rect x="9" y="9" width="46" height="46" rx="5" fill="#445bd1" stroke="#1c1917" strokeWidth="2.2" />
-        <circle cx="32" cy="32" r="15" fill="#f7ede1" stroke="#1c1917" strokeWidth="2.2" />
-        <path d="M32 32V17a15 15 0 0 1 13 7.5z" fill="#f6cb3a" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M32 32l13 7.5A15 15 0 0 1 32 47z" fill="#ee80b7" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M32 32 19 24.5A15 15 0 0 0 19 39.5z" fill="#f27141" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
+      <g transform="rotate(5 32 32)">
+        <rect
+          x="8"
+          y="15"
+          width="48"
+          height="34"
+          rx="10"
+          fill="#e5ad3a"
+          stroke="#17211b"
+          strokeWidth="2.4"
+        />
+        <circle cx="20" cy="32" r="7" fill="#17211b" />
+        <path d="M18 28.5v7l6-3.5z" fill="#f3f1e7" />
+        <line x1="32" y1="32" x2="32" y2="32" stroke="#17211b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="38" y1="27" x2="38" y2="37" stroke="#17211b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="44" y1="24" x2="44" y2="40" stroke="#17211b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="50" y1="29" x2="50" y2="35" stroke="#17211b" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
+function BagSticker({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      className={className}
+      aria-hidden="true"
+      role="presentation"
+    >
+      <g transform="rotate(-5 32 32)">
+        <path
+          d="M17 23h30l4 30a5 5 0 0 1-5 6H18a5 5 0 0 1-5-6z"
+          fill="#c7e06a"
+          stroke="#17211b"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M24 24v-4a8 8 0 0 1 16 0v4"
+          fill="none"
+          stroke="#17211b"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        <rect
+          x="25"
+          y="35"
+          width="14"
+          height="10"
+          rx="2.5"
+          fill="#fbfaf3"
+          stroke="#17211b"
+          strokeWidth="2"
+        />
+        <path
+          d="M29.5 40.2l2 2 3.5-3.8"
+          fill="none"
+          stroke="#16875a"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function CheckSticker({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      className={className}
+      aria-hidden="true"
+      role="presentation"
+    >
+      <g transform="rotate(7 32 32)">
+        <rect
+          x="10"
+          y="10"
+          width="44"
+          height="44"
+          rx="13"
+          fill="#7a5ca8"
+          stroke="#17211b"
+          strokeWidth="2.4"
+        />
+        <circle cx="32" cy="32" r="13" fill="#f3f1e7" stroke="#17211b" strokeWidth="2" />
+        <path
+          d="M25 32.5l5 5 9.5-11"
+          fill="none"
+          stroke="#16875a"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </g>
     </svg>
   );
@@ -153,11 +179,11 @@ function LogoMark({ className = "h-5 w-5" }: { className?: string }) {
       <path
         d="M6.8 12.4c1.5 3 3.4 4.4 5.2 4.4s3.7-1.4 5.2-4.4"
         fill="none"
-        stroke="#f7ede1"
+        stroke="#f3f1e7"
         strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx="15.6" cy="8.4" r="1.7" fill="#ee80b7" />
+      <circle cx="15.6" cy="8.4" r="1.7" fill="#c7e06a" />
     </svg>
   );
 }
@@ -284,9 +310,9 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground font-sans overflow-x-clip">
       {/* Announcement bar */}
-      <div className="bg-[#ee80b7] text-[#1c1917]">
+      <div className="bg-[#c7e06a] text-[#17211b]">
         <div className="max-w-6xl mx-auto px-4 min-h-8 py-1.5 flex items-center justify-center gap-2 text-center text-[12px] sm:text-[13px]">
-          <span className="font-mono text-[9.5px] uppercase tracking-wider bg-[#f7ede1] border border-[#1c1917]/20 px-1.5 py-0.5 rounded">
+          <span className="font-mono text-[9.5px] uppercase tracking-wider bg-[#f3f1e7] border border-[#17211b]/20 px-1.5 py-0.5 rounded">
             New
           </span>
           <span className="font-medium">
@@ -294,7 +320,7 @@ export default function HomePage() {
           </span>
           <Link
             href="/docs"
-            className="hidden sm:inline underline underline-offset-2 decoration-[#1c1917]/50 hover:decoration-[#1c1917]"
+            className="hidden sm:inline underline underline-offset-2 decoration-[#17211b]/50 hover:decoration-[#17211b]"
           >
             Read the announcement →
           </Link>
@@ -302,7 +328,7 @@ export default function HomePage() {
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[#1c1917]/15 bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#17211b]/15 bg-background/90 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link
             href="/"
@@ -336,13 +362,13 @@ export default function HomePage() {
             </Link>
             <Link
               href="/docs"
-              className="hidden lg:inline-flex items-center px-3.5 py-1.5 rounded-md border border-[#1c1917] text-[13px] font-medium text-foreground hover:bg-[#1c1917]/5 transition-colors"
+              className="hidden lg:inline-flex items-center px-3.5 py-1.5 rounded-md border border-[#17211b] text-[13px] font-medium text-foreground hover:bg-[#17211b]/5 transition-colors"
             >
               Live demo
             </Link>
             <Link
               href="/signup"
-              className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-[#1c1917] text-[#f7ede1] text-[13px] font-medium hover:bg-[#2e2925] transition-colors"
+              className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-[#17211b] text-[#f3f1e7] text-[13px] font-medium hover:bg-[#24322a] transition-colors"
             >
               Start for free
             </Link>
@@ -355,15 +381,15 @@ export default function HomePage() {
         <section className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-10 text-center">
           <h1 className="font-display text-[42px] sm:text-[62px] lg:text-[78px] leading-[0.98] tracking-[-0.035em] text-foreground max-w-5xl mx-auto">
             Give your{" "}
-            <NotebookSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] -rotate-6 mx-0.5" />{" "}
+            <ChatSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] -rotate-3 mx-0.5" />{" "}
             WhatsApp
             <br className="hidden sm:block" /> a{" "}
-            <NoteSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] rotate-3 mx-0.5" />{" "}
-            <span className="italic text-[#e8552d]">relay</span> for briefs
+            <VoiceSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] rotate-2 mx-0.5" />{" "}
+            <span className="italic text-[#16875a]">relay</span> for briefs
             <br className="hidden sm:block" /> &amp;{" "}
-            <PieSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] rotate-3 mx-0.5" />{" "}
+            <BagSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] rotate-2 mx-0.5" />{" "}
             orders{" "}
-            <PlaneSticker className="inline-block h-[0.86em] w-auto align-middle -translate-y-[0.04em] -rotate-6 mx-0.5" />
+            <CheckSticker className="inline-block h-[0.78em] w-auto align-middle -translate-y-[0.04em] rotate-3 mx-0.5" />
           </h1>
 
           <p className="mt-6 text-[15px] sm:text-[17px] text-muted leading-relaxed max-w-2xl mx-auto">
@@ -410,44 +436,44 @@ export default function HomePage() {
 
         {/* Hero mockup */}
         <section className="relative max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
-          <div className="relative rounded-[28px] border border-[#1c1917]/10 bg-[#ead8c4] px-4 py-6 sm:p-8 lg:p-12 overflow-hidden">
+          <div className="relative rounded-[28px] border border-[#17211b]/10 bg-[#e2ddcd] px-4 py-6 sm:p-8 lg:p-12 overflow-hidden">
             {/* decorative clouds */}
-            <div className="pointer-events-none absolute -left-8 bottom-8 h-24 w-44 rounded-full bg-[#f7ede1]/80 blur-[1px]" />
-            <div className="pointer-events-none absolute -right-6 top-6 h-24 w-52 rounded-full bg-[#f7ede1]/70 blur-[1px]" />
+            <div className="pointer-events-none absolute -left-8 bottom-8 h-24 w-44 rounded-full bg-[#f3f1e7]/80 blur-[1px]" />
+            <div className="pointer-events-none absolute -right-6 top-6 h-24 w-52 rounded-full bg-[#f3f1e7]/70 blur-[1px]" />
 
             <div className="relative grid lg:grid-cols-12 gap-6 items-center">
               {/* Dashboard window */}
-              <div className="lg:col-span-8 rounded-2xl border border-[#1c1917]/10 bg-[#fdf8f2] shadow-[0_30px_80px_-32px_rgba(28,25,23,0.45)] overflow-hidden">
-                <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#1c1917]/10 bg-[#f8efe3]">
+              <div className="lg:col-span-8 rounded-2xl border border-[#17211b]/10 bg-[#fdfcf6] shadow-[0_30px_80px_-32px_rgba(28,25,23,0.45)] overflow-hidden">
+                <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#17211b]/10 bg-[#f0ecde]">
                   <div className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#f27141]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#f6cb3a]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#10762d]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#c96b45]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#e5ad3a]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#16875a]" />
                   </div>
                   <span className="font-mono text-[10px] text-subtle">
                     app.warelay.com / home
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] text-[#10762d]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#10762d]" />
+                  <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] text-[#16875a]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#16875a]" />
                     Live
                   </span>
                 </div>
 
                 <div className="flex">
-                  <aside className="hidden sm:flex flex-col items-center gap-4 w-12 py-4 border-r border-[#1c1917]/10 bg-[#f8efe3] text-muted">
-                    <span className="h-7 w-7 rounded-lg bg-[#1c1917] text-[#f7ede1] flex items-center justify-center">
+                  <aside className="hidden sm:flex flex-col items-center gap-4 w-12 py-4 border-r border-[#17211b]/10 bg-[#f0ecde] text-muted">
+                    <span className="h-7 w-7 rounded-lg bg-[#17211b] text-[#f3f1e7] flex items-center justify-center">
                       <IconHome />
                     </span>
-                    <span className="h-7 w-7 rounded-lg hover:bg-[#1c1917]/5 flex items-center justify-center">
+                    <span className="h-7 w-7 rounded-lg hover:bg-[#17211b]/5 flex items-center justify-center">
                       <IconBag />
                     </span>
-                    <span className="h-7 w-7 rounded-lg hover:bg-[#1c1917]/5 flex items-center justify-center">
+                    <span className="h-7 w-7 rounded-lg hover:bg-[#17211b]/5 flex items-center justify-center">
                       <IconChat />
                     </span>
-                    <span className="h-7 w-7 rounded-lg hover:bg-[#1c1917]/5 flex items-center justify-center">
+                    <span className="h-7 w-7 rounded-lg hover:bg-[#17211b]/5 flex items-center justify-center">
                       <IconMic />
                     </span>
-                    <span className="h-7 w-7 rounded-lg hover:bg-[#1c1917]/5 flex items-center justify-center mt-auto">
+                    <span className="h-7 w-7 rounded-lg hover:bg-[#17211b]/5 flex items-center justify-center mt-auto">
                       <IconGear />
                     </span>
                   </aside>
@@ -460,13 +486,13 @@ export default function HomePage() {
                           Orders
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1c1917] text-[#f7ede1] text-[11px] font-medium">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#17211b] text-[#f3f1e7] text-[11px] font-medium">
                         + New checkout
                       </span>
                     </div>
 
                     <div className="mt-4 grid grid-cols-3 gap-2.5">
-                      <div className="rounded-xl border border-[#1c1917]/10 bg-white/60 p-3">
+                      <div className="rounded-xl border border-[#17211b]/10 bg-white/60 p-3">
                         <p className="font-mono text-[9px] uppercase tracking-wider text-subtle">
                           Orders today
                         </p>
@@ -474,16 +500,16 @@ export default function HomePage() {
                           18
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#1c1917]/10 bg-[#fbe0d2] p-3">
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-[#a63c1a]">
+                      <div className="rounded-xl border border-[#17211b]/10 bg-[#f7ecd0] p-3">
+                        <p className="font-mono text-[9px] uppercase tracking-wider text-[#8a5a00]">
                           Awaiting review
                         </p>
                         <p className="mt-1 font-display text-xl text-foreground">
                           4
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#1c1917]/10 bg-[#e6f3ea] p-3">
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-[#10762d]">
+                      <div className="rounded-xl border border-[#17211b]/10 bg-[#d9efe3] p-3">
+                        <p className="font-mono text-[9px] uppercase tracking-wider text-[#16875a]">
                           Confirmed
                         </p>
                         <p className="mt-1 font-display text-xl text-foreground">
@@ -492,28 +518,28 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 rounded-xl border border-[#1c1917]/10 bg-white/55 divide-y divide-[#1c1917]/8 overflow-hidden">
+                    <div className="mt-4 rounded-xl border border-[#17211b]/10 bg-white/55 divide-y divide-[#17211b]/8 overflow-hidden">
                       {[
                         {
                           code: "ORD-D944",
                           item: "Cream Crochet Kufi ×2",
                           amount: "PKR 5,000",
                           status: "confirmed",
-                          tone: "bg-[#e6f3ea] text-[#10762d] border-[#bfdcc5]",
+                          tone: "bg-[#d9efe3] text-[#16875a] border-[#b7dcc6]",
                         },
                         {
                           code: "ORD-D945",
                           item: "Obsidian Crochet Kufi ×1",
                           amount: "PKR 2,500",
                           status: "under review",
-                          tone: "bg-[#fbf0c9] text-[#8a5a00] border-[#e8d38f]",
+                          tone: "bg-[#f7ecd0] text-[#8a5a00] border-[#e6d19c]",
                         },
                         {
                           code: "BRIEF-041",
                           item: "Shopify store redesign",
                           amount: "Voice brief",
                           status: "ready for quote",
-                          tone: "bg-[#e3e7fb] text-[#3648b3] border-[#c2cbf0]",
+                          tone: "bg-[#d6e9e8] text-[#157a7e] border-[#b4d6d4]",
                         },
                       ].map((row) => (
                         <div
@@ -547,8 +573,8 @@ export default function HomePage() {
 
               {/* Floating WhatsApp chat */}
               <div className="lg:col-span-4 relative lg:-ml-10 lg:translate-y-4 z-10">
-                <div className="rounded-2xl border border-[#1c1917]/12 bg-[#fffaf4] shadow-[0_28px_70px_-24px_rgba(28,25,23,0.5)] overflow-hidden">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#1c1917]/10 bg-[#f8efe3]">
+                <div className="rounded-2xl border border-[#17211b]/12 bg-[#fbfaf3] shadow-[0_28px_70px_-24px_rgba(28,25,23,0.5)] overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#17211b]/10 bg-[#f0ecde]">
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-[#25d366]" />
                       <span className="font-mono text-[10.5px] text-foreground">
@@ -560,31 +586,31 @@ export default function HomePage() {
                     </span>
                   </div>
                   <div className="p-4 space-y-2.5 text-[12px] leading-relaxed">
-                    <div className="ml-auto max-w-[88%] rounded-xl rounded-br-sm bg-[#f1e4d6] border border-[#1c1917]/8 px-3 py-2 text-foreground">
+                    <div className="ml-auto max-w-[88%] rounded-xl rounded-br-sm bg-[#eee9da] border border-[#17211b]/8 px-3 py-2 text-foreground">
                       Hi! I want to complete order ORD-D944.
                     </div>
-                    <div className="max-w-[92%] rounded-xl rounded-bl-sm bg-[#e6f3ea] border border-[#10762d]/20 px-3 py-2 text-[#144a27]">
-                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#10762d] mb-1">
+                    <div className="max-w-[92%] rounded-xl rounded-bl-sm bg-[#d9efe3] border border-[#16875a]/20 px-3 py-2 text-[#144a31]">
+                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#16875a] mb-1">
                         WARelay agent
                       </span>
                       Order total: PKR 5,000. Send your delivery address and
                       payment screenshot here.
                     </div>
-                    <div className="ml-auto max-w-[86%] rounded-xl rounded-br-sm bg-[#1c1917] px-3 py-2 text-[#f7ede1] font-mono text-[11px]">
+                    <div className="ml-auto max-w-[86%] rounded-xl rounded-br-sm bg-[#17211b] px-3 py-2 text-[#f3f1e7] font-mono text-[11px]">
                       APPROVE ORD-D944
                     </div>
-                    <div className="pt-2.5 border-t border-[#1c1917]/10 flex items-center justify-between font-mono text-[9.5px] text-subtle">
+                    <div className="pt-2.5 border-t border-[#17211b]/10 flex items-center justify-between font-mono text-[9.5px] text-subtle">
                       <span>Customer notified</span>
-                      <span className="text-[#10762d]">✓ Confirmed</span>
+                      <span className="text-[#16875a]">✓ Confirmed</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="absolute -top-5 -right-2 hidden sm:flex items-center gap-1.5 rounded-lg border border-[#1c1917] bg-[#f6cb3a] px-2.5 py-1.5 text-[10.5px] font-medium shadow-[3px_3px_0_#1c1917] animate-floaty">
+                <div className="absolute -top-5 -right-2 hidden sm:flex items-center gap-1.5 rounded-lg border border-[#17211b] bg-[#e5ad3a] px-2.5 py-1.5 text-[10.5px] font-medium shadow-[3px_3px_0_#17211b] animate-floaty">
                   <IconBolt />
                   Brief ready
                 </div>
-                <div className="absolute -bottom-5 -left-2 hidden sm:flex items-center gap-1.5 rounded-lg border border-[#1c1917] bg-[#ee80b7] px-2.5 py-1.5 text-[10.5px] font-medium shadow-[3px_3px_0_#1c1917]">
+                <div className="absolute -bottom-5 -left-2 hidden sm:flex items-center gap-1.5 rounded-lg border border-[#17211b] bg-[#c7e06a] px-2.5 py-1.5 text-[10.5px] font-medium shadow-[3px_3px_0_#17211b]">
                   New order · ORD-D946
                 </div>
               </div>
@@ -593,12 +619,12 @@ export default function HomePage() {
         </section>
 
         {/* Capability marquee */}
-        <section className="border-y border-[#1c1917]/15 bg-[#f3e6d7]/70 py-3.5 overflow-hidden">
+        <section className="border-y border-[#17211b]/15 bg-[#eceae0]/70 py-3.5 overflow-hidden">
           <div className="flex w-max animate-marquee items-center gap-8 pr-8 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
             {[...CAPABILITIES, ...CAPABILITIES].map((item, i) => (
               <span key={`${item}-${i}`} className="inline-flex items-center gap-8 whitespace-nowrap">
                 <span>{item}</span>
-                <span className="text-[#e8552d]">✦</span>
+                <span className="text-[#16875a]">✦</span>
               </span>
             ))}
           </div>
@@ -627,16 +653,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Orange framed stage */}
-          <div className="relative mt-12 rounded-[24px] bg-[#f27141] p-4 sm:p-8 lg:p-10 overflow-hidden">
-            <div className="pixel-math absolute top-3 right-4 sm:top-5 sm:right-7 text-[#f7ede1]/85 rotate-[-2deg]">
+          {/* Emerald framed stage */}
+          <div className="relative mt-12 rounded-[24px] bg-[#16875a] p-4 sm:p-8 lg:p-10 overflow-hidden">
+            <div className="pixel-math absolute top-3 right-4 sm:top-5 sm:right-7 text-[#f3f1e7]/85 rotate-[-2deg]">
               +−++×÷==±
               <br />
               ×±++−=
               <br />
               x÷=×÷
             </div>
-            <div className="pixel-math absolute bottom-3 left-4 sm:bottom-5 sm:left-7 text-[#f7ede1]/85 rotate-[2deg]">
+            <div className="pixel-math absolute bottom-3 left-4 sm:bottom-5 sm:left-7 text-[#f3f1e7]/85 rotate-[2deg]">
               −=+±
               <br />
               ++×−=
@@ -649,13 +675,13 @@ export default function HomePage() {
             <div className="relative z-10">
               {/* mode switch */}
               <div className="flex justify-center mb-6 sm:mb-8">
-                <div className="inline-flex p-1 rounded-lg bg-[#fdf8f2] border border-[#1c1917]/15 shadow-[0_10px_25px_-15px_rgba(28,25,23,0.6)]">
+                <div className="inline-flex p-1 rounded-lg bg-[#fdfcf6] border border-[#17211b]/15 shadow-[0_10px_25px_-15px_rgba(28,25,23,0.6)]">
                   <button
                     type="button"
                     onClick={() => setMode("voice")}
                     className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       mode === "voice"
-                        ? "bg-[#1c1917] text-[#f7ede1]"
+                        ? "bg-[#17211b] text-[#f3f1e7]"
                         : "text-muted hover:text-foreground"
                     }`}
                   >
@@ -666,7 +692,7 @@ export default function HomePage() {
                     onClick={() => setMode("checkout")}
                     className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       mode === "checkout"
-                        ? "bg-[#1c1917] text-[#f7ede1]"
+                        ? "bg-[#17211b] text-[#f3f1e7]"
                         : "text-muted hover:text-foreground"
                     }`}
                   >
@@ -678,49 +704,49 @@ export default function HomePage() {
               {mode === "voice" ? (
                 <div className="grid lg:grid-cols-12 gap-4 lg:gap-0 items-center">
                   {/* dark phone/chat card */}
-                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#1c1917]/20 bg-[#1c1917] text-[#f7ede1] shadow-[0_24px_60px_-24px_rgba(28,25,23,0.65)] overflow-hidden lg:-mr-5 z-10">
+                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#17211b]/20 bg-[#17211b] text-[#f3f1e7] shadow-[0_24px_60px_-24px_rgba(28,25,23,0.65)] overflow-hidden lg:-mr-5 z-10">
                     <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#f27141]" />
-                        <span className="h-2 w-2 rounded-full bg-[#f6cb3a]" />
-                        <span className="h-2 w-2 rounded-full bg-[#25d366]" />
+                        <span className="h-2 w-2 rounded-full bg-[#c96b45]" />
+                        <span className="h-2 w-2 rounded-full bg-[#e5ad3a]" />
+                        <span className="h-2 w-2 rounded-full bg-[#c7e06a]" />
                       </div>
-                      <span className="font-mono text-[10.5px] text-[#b8aa9b]">
+                      <span className="font-mono text-[10.5px] text-[#a9b6ad]">
                         whatsapp · incoming
                       </span>
                     </div>
                     <div className="p-4 sm:p-5 space-y-3 text-[13px]">
                       <div className="rounded-xl bg-white/5 border border-white/10 p-3.5">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="font-mono text-[10px] text-[#b8aa9b]">
+                          <span className="font-mono text-[10px] text-[#a9b6ad]">
                             VOICE NOTE · 0:42
                           </span>
-                          <span className="font-mono text-[10px] text-[#8fe0ab]">
+                          <span className="font-mono text-[10px] text-[#a8e6c0]">
                             transcribed
                           </span>
                         </div>
                         <div className="flex items-center gap-2.5 mb-3">
-                          <span className="h-6 w-6 rounded-full bg-[#f27141] text-[#1c1917] flex items-center justify-center text-[10px] font-mono shrink-0">
+                          <span className="h-6 w-6 rounded-full bg-[#c7e06a] text-[#17211b] flex items-center justify-center text-[10px] font-mono shrink-0">
                             ▶
                           </span>
                           <div className="flex items-end gap-[3px] h-6 flex-1 overflow-hidden">
                             {WAVE_HEIGHTS.map((h, i) => (
                               <span
                                 key={i}
-                                className="w-[3px] rounded-full bg-[#f6cb3a] shrink-0"
+                                className="w-[3px] rounded-full bg-[#e5ad3a] shrink-0"
                                 style={{ height: `${h}px` }}
                               />
                             ))}
                           </div>
                         </div>
-                        <p className="text-xs text-[#d8cbbd] italic leading-relaxed">
+                        <p className="text-xs text-[#c4d0c7] italic leading-relaxed">
                           &ldquo;We need to revamp our Shopify store, around 80
                           products, maybe English and Urdu… launch soon.&rdquo;
                         </p>
                       </div>
 
-                      <div className="rounded-xl bg-[#2a3a2f] border border-[#3f5a47] p-3 text-xs text-[#dcece5] leading-relaxed">
-                        <span className="block font-mono text-[10px] text-[#8fe0ab] mb-1">
+                      <div className="rounded-xl bg-[#1d3a2b] border border-[#2f5a43] p-3 text-xs text-[#dcece5] leading-relaxed">
+                        <span className="block font-mono text-[10px] text-[#a8e6c0] mb-1">
                           WARELAY AGENT · FOLLOW-UP
                         </span>
                         1. Which payment gateways do you need?
@@ -731,35 +757,35 @@ export default function HomePage() {
                   </div>
 
                   {/* light brief card */}
-                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#1c1917]/15 bg-[#fffaf4] text-foreground shadow-[0_32px_80px_-24px_rgba(28,25,23,0.5)] overflow-hidden lg:translate-y-4 z-20">
-                    <div className="px-4 py-2.5 border-b border-[#1c1917]/10 flex items-center justify-between bg-[#f8efe3]">
+                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#17211b]/15 bg-[#fbfaf3] text-foreground shadow-[0_32px_80px_-24px_rgba(28,25,23,0.5)] overflow-hidden lg:translate-y-4 z-20">
+                    <div className="px-4 py-2.5 border-b border-[#17211b]/10 flex items-center justify-between bg-[#f0ecde]">
                       <span className="font-mono text-[11px] text-foreground">
                         brief_041.md
                       </span>
-                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#e6f3ea] text-[#10762d] border border-[#bfdcc5]">
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#d9efe3] text-[#16875a] border border-[#b7dcc6]">
                         READY FOR QUOTE
                       </span>
                     </div>
                     <div className="p-4 sm:p-5 space-y-3 font-mono text-[12px]">
-                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#1c1917]/10">
+                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#17211b]/10">
                         <span className="text-subtle">Project</span>
                         <span className="text-foreground text-right">
                           Shopify Store Redesign
                         </span>
                       </div>
-                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#1c1917]/10">
+                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#17211b]/10">
                         <span className="text-subtle">Catalog</span>
                         <span className="text-foreground text-right">
                           ~80 SKUs
                         </span>
                       </div>
-                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#1c1917]/10">
+                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#17211b]/10">
                         <span className="text-subtle">Languages</span>
                         <span className="text-foreground text-right">
                           English + Urdu
                         </span>
                       </div>
-                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#1c1917]/10">
+                      <div className="flex justify-between gap-4 pb-2.5 border-b border-[#17211b]/10">
                         <span className="text-subtle">Timeline</span>
                         <span className="text-foreground text-right">
                           3 weeks (Jan 20)
@@ -767,7 +793,7 @@ export default function HomePage() {
                       </div>
                       <div className="flex justify-between gap-4">
                         <span className="text-subtle">Next step</span>
-                        <span className="text-[#e8552d] text-right">
+                        <span className="text-[#16875a] text-right">
                           Send estimate
                         </span>
                       </div>
@@ -777,16 +803,16 @@ export default function HomePage() {
               ) : (
                 <div className="grid lg:grid-cols-12 gap-4 lg:gap-0 items-center">
                   {/* dark API window */}
-                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#1c1917]/20 bg-[#1c1917] text-[#f7ede1] shadow-[0_24px_60px_-24px_rgba(28,25,23,0.65)] overflow-hidden lg:-mr-5 z-10">
+                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#17211b]/20 bg-[#17211b] text-[#f3f1e7] shadow-[0_24px_60px_-24px_rgba(28,25,23,0.65)] overflow-hidden lg:-mr-5 z-10">
                     <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
-                      <span className="font-mono text-[11px] text-[#b8aa9b]">
+                      <span className="font-mono text-[11px] text-[#a9b6ad]">
                         POST /v1/checkout/session
                       </span>
-                      <span className="font-mono text-[10px] text-[#8fe0ab]">
+                      <span className="font-mono text-[10px] text-[#a8e6c0]">
                         200 OK
                       </span>
                     </div>
-                    <pre className="p-4 sm:p-5 text-[11.5px] sm:text-[12px] font-mono text-[#f0e6da] overflow-x-auto leading-relaxed">
+                    <pre className="p-4 sm:p-5 text-[11.5px] sm:text-[12px] font-mono text-[#e8efe9] overflow-x-auto leading-relaxed">
                       <code>{`{
   "external_order_id": "SHOP-101",
   "currency": "PKR",
@@ -802,33 +828,33 @@ export default function HomePage() {
                   </div>
 
                   {/* light WhatsApp receipt */}
-                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#1c1917]/15 bg-[#fffaf4] shadow-[0_32px_80px_-24px_rgba(28,25,23,0.5)] overflow-hidden lg:translate-y-4 z-20">
-                    <div className="px-4 py-2.5 border-b border-[#1c1917]/10 flex items-center justify-between bg-[#f8efe3]">
+                  <div className="lg:col-span-6 min-w-0 rounded-2xl border border-[#17211b]/15 bg-[#fbfaf3] shadow-[0_32px_80px_-24px_rgba(28,25,23,0.5)] overflow-hidden lg:translate-y-4 z-20">
+                    <div className="px-4 py-2.5 border-b border-[#17211b]/10 flex items-center justify-between bg-[#f0ecde]">
                       <span className="font-mono text-[11px] text-foreground">
                         ORD-D944
                       </span>
-                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#e6f3ea] text-[#10762d] border border-[#bfdcc5]">
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#d9efe3] text-[#16875a] border border-[#b7dcc6]">
                         CONFIRMED
                       </span>
                     </div>
                     <div className="p-4 sm:p-5 space-y-3 text-[13px]">
-                      <div className="rounded-xl bg-[#f8efe3] border border-[#1c1917]/10 px-3.5 py-2.5 text-foreground">
+                      <div className="rounded-xl bg-[#f0ecde] border border-[#17211b]/10 px-3.5 py-2.5 text-foreground">
                         <span className="block font-mono text-[10px] text-subtle mb-1">
                           CUSTOMER
                         </span>
                         Hi! I want to complete order ORD-D944.
                       </div>
-                      <div className="rounded-xl bg-[#e6f3ea] border border-[#10762d]/20 px-3.5 py-2.5 text-[#144a27]">
-                        <span className="block font-mono text-[10px] text-[#10762d] mb-1">
+                      <div className="rounded-xl bg-[#d9efe3] border border-[#16875a]/20 px-3.5 py-2.5 text-[#144a31]">
+                        <span className="block font-mono text-[10px] text-[#16875a] mb-1">
                           OWNER REPLY
                         </span>
                         <span className="font-mono font-medium">
                           APPROVE ORD-D944
                         </span>
                       </div>
-                      <div className="pt-2 border-t border-[#1c1917]/10 flex items-center justify-between font-mono text-[11px] text-muted">
+                      <div className="pt-2 border-t border-[#17211b]/10 flex items-center justify-between font-mono text-[11px] text-muted">
                         <span>PKR 5,000 · Cream Kufi ×2</span>
-                        <span className="text-[#10762d]">
+                        <span className="text-[#16875a]">
                           customer notified
                         </span>
                       </div>
@@ -858,24 +884,24 @@ export default function HomePage() {
 
           <div className="mt-10 grid md:grid-cols-6 gap-4 sm:gap-5">
             {/* Card 1 */}
-            <div className="md:col-span-4 rounded-2xl border border-[#1c1917]/15 bg-[#fbe0d2] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
+            <div className="md:col-span-4 rounded-2xl border border-[#17211b]/15 bg-[#d8ebdf] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1c1917] bg-[#f27141] text-[#1c1917]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#17211b] bg-[#16875a] text-[#f3f1e7]">
                   <IconMic />
                 </span>
                 <h3 className="mt-4 font-display text-2xl tracking-[-0.02em] text-foreground">
                   Voice notes to project briefs
                 </h3>
-                <p className="mt-2 text-sm text-[#4a3f37] leading-relaxed max-w-md">
+                <p className="mt-2 text-sm text-[#35453c] leading-relaxed max-w-md">
                   Clients send rambling voice notes. WARelay transcribes them,
                   asks only the missing scoping questions, and hands you a clean
                   brief ready to quote.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#1c1917]/15 bg-[#fffaf4] p-4 font-mono text-[12px] space-y-2">
+              <div className="rounded-xl border border-[#17211b]/15 bg-[#fbfaf3] p-4 font-mono text-[12px] space-y-2">
                 <div className="flex items-center justify-between text-foreground">
                   <span>brief_041.md</span>
-                  <span className="text-[#10762d]">ready</span>
+                  <span className="text-[#16875a]">ready</span>
                 </div>
                 <div className="flex items-center justify-between text-subtle">
                   <span>brief_042.md</span>
@@ -889,15 +915,15 @@ export default function HomePage() {
             </div>
 
             {/* Card 2 */}
-            <div className="md:col-span-2 rounded-2xl border border-[#1c1917]/15 bg-[#fbf0c9] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
+            <div className="md:col-span-2 rounded-2xl border border-[#17211b]/15 bg-[#edf3d2] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1c1917] bg-[#f6cb3a] text-[#1c1917]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#17211b] bg-[#c7e06a] text-[#17211b]">
                   <IconBag />
                 </span>
                 <h3 className="mt-4 font-display text-2xl tracking-[-0.02em] text-foreground">
                   Checkout in one call
                 </h3>
-                <p className="mt-2 text-sm text-[#4a3f37] leading-relaxed">
+                <p className="mt-2 text-sm text-[#35453c] leading-relaxed">
                   Keep your storefront as is. One endpoint calculates totals
                   server-side and returns a clean{" "}
                   <code className="font-mono text-[12px] text-foreground">
@@ -906,23 +932,23 @@ export default function HomePage() {
                   link.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#1c1917]/15 bg-[#1c1917] p-3.5 font-mono text-[11px] text-[#f0e6da] overflow-x-auto">
-                <span className="text-[#8fe0ab]">POST</span> /v1/checkout/session
+              <div className="rounded-xl border border-[#17211b]/15 bg-[#17211b] p-3.5 font-mono text-[11px] text-[#e8efe9] overflow-x-auto">
+                <span className="text-[#a8e6c0]">POST</span> /v1/checkout/session
                 <br />
-                <span className="text-[#f6cb3a]">→</span> whatsapp_url
+                <span className="text-[#e5ad3a]">→</span> whatsapp_url
               </div>
             </div>
 
             {/* Card 3 */}
-            <div className="md:col-span-2 rounded-2xl border border-[#1c1917]/15 bg-[#e3e7fb] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
+            <div className="md:col-span-2 rounded-2xl border border-[#17211b]/15 bg-[#d6e9e8] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1c1917] bg-[#445bd1] text-[#f7ede1]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#17211b] bg-[#0f6f73] text-[#f3f1e7]">
                   <IconChat />
                 </span>
                 <h3 className="mt-4 font-display text-2xl tracking-[-0.02em] text-foreground">
                   Approve in chat
                 </h3>
-                <p className="mt-2 text-sm text-[#3d4159] leading-relaxed">
+                <p className="mt-2 text-sm text-[#2b4645] leading-relaxed">
                   Reply{" "}
                   <code className="font-mono text-[11.5px] text-foreground">
                     APPROVE ORD-XXXX
@@ -931,10 +957,10 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="space-y-2 text-[11.5px]">
-                <div className="rounded-lg bg-[#fffaf4] border border-[#1c1917]/12 px-3 py-2 font-mono text-foreground">
+                <div className="rounded-lg bg-[#fbfaf3] border border-[#17211b]/12 px-3 py-2 font-mono text-foreground">
                   APPROVE ORD-D944
                 </div>
-                <div className="flex items-center justify-between font-mono text-[10px] text-[#3648b3]">
+                <div className="flex items-center justify-between font-mono text-[10px] text-[#157a7e]">
                   <span>Customer notified</span>
                   <span>✓ Done</span>
                 </div>
@@ -942,29 +968,29 @@ export default function HomePage() {
             </div>
 
             {/* Card 4 */}
-            <div className="md:col-span-2 rounded-2xl border border-[#1c1917]/15 bg-[#e6f3ea] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
+            <div className="md:col-span-2 rounded-2xl border border-[#17211b]/15 bg-[#e9e3f3] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1c1917] bg-[#10762d] text-[#f7ede1]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#17211b] bg-[#7a5ca8] text-[#f3f1e7]">
                   <IconBolt />
                 </span>
                 <h3 className="mt-4 font-display text-2xl tracking-[-0.02em] text-foreground">
                   Payment proofs, stored
                 </h3>
-                <p className="mt-2 text-sm text-[#33493a] leading-relaxed">
+                <p className="mt-2 text-sm text-[#3d3550] leading-relaxed">
                   WhatsApp payment screenshots are uploaded to Cloudinary and
                   attached to the order automatically.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#1c1917]/15 bg-[#fffaf4] p-3.5 flex items-center justify-between font-mono text-[11px]">
+              <div className="rounded-xl border border-[#17211b]/15 bg-[#fbfaf3] p-3.5 flex items-center justify-between font-mono text-[11px]">
                 <span className="text-foreground">proof_ORD-D944.jpg</span>
-                <span className="text-[#10762d]">attached</span>
+                <span className="text-[#16875a]">attached</span>
               </div>
             </div>
 
             {/* Card 5 */}
-            <div className="md:col-span-2 rounded-2xl border border-[#1c1917]/15 bg-[#fcf6ee] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
+            <div className="md:col-span-2 rounded-2xl border border-[#17211b]/15 bg-[#fbf9f2] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-1">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1c1917] bg-[#f7ede1] text-[#1c1917]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#17211b] bg-[#f3f1e7] text-[#17211b]">
                   <IconGear />
                 </span>
                 <h3 className="mt-4 font-display text-2xl tracking-[-0.02em] text-foreground">
@@ -976,35 +1002,35 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="flex items-center gap-2 font-mono text-[10.5px]">
-                <span className="px-2 py-1 rounded-md bg-[#fbf0c9] border border-[#e8d38f] text-[#8a5a00]">
+                <span className="px-2 py-1 rounded-md bg-[#f7ecd0] border border-[#e6d19c] text-[#8a5a00]">
                   trial 5d
                 </span>
-                <span className="px-2 py-1 rounded-md bg-[#fbe0d2] border border-[#eac0ac] text-[#a63c1a]">
+                <span className="px-2 py-1 rounded-md bg-[#f6dfd5] border border-[#e4bcab] text-[#9c4a2c]">
                   grace 2d
                 </span>
-                <span className="px-2 py-1 rounded-md bg-[#e6f3ea] border border-[#bfdcc5] text-[#10762d]">
+                <span className="px-2 py-1 rounded-md bg-[#d9efe3] border border-[#b7dcc6] text-[#16875a]">
                   active
                 </span>
               </div>
             </div>
 
             {/* Card 6 */}
-            <div className="md:col-span-6 rounded-2xl border border-[#1c1917] bg-[#1c1917] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-[#f7ede1] transition-transform duration-200 hover:-translate-y-1">
+            <div className="md:col-span-6 rounded-2xl border border-[#17211b] bg-[#17211b] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-[#f3f1e7] transition-transform duration-200 hover:-translate-y-1">
               <div className="max-w-xl">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#f7ede1]/25 bg-[#ee80b7] text-[#1c1917]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#f3f1e7]/25 bg-[#c7e06a] text-[#17211b]">
                   <IconHome />
                 </span>
                 <h3 className="mt-4 font-display text-2xl tracking-[-0.02em]">
                   Test it right now
                 </h3>
-                <p className="mt-2 text-sm text-[#c9baa9] leading-relaxed">
+                <p className="mt-2 text-sm text-[#b8c5bc] leading-relaxed">
                   Open the dashboard test store, edit a cart, and fire a real
                   checkout session in seconds — no Meta app required.
                 </p>
               </div>
               <Link
                 href="/dashboard"
-                className="inline-flex shrink-0 items-center gap-2 rounded-md border border-[#f6cb3a] bg-[#f6cb3a] px-4 py-2.5 font-mono text-[11.5px] font-medium text-[#1c1917] hover:bg-[#ffe28a] transition-colors"
+                className="inline-flex shrink-0 items-center gap-2 rounded-md border border-[#c7e06a] bg-[#c7e06a] px-4 py-2.5 font-mono text-[11.5px] font-medium text-[#17211b] hover:bg-[#d6eb85] transition-colors"
               >
                 Open live test store <span aria-hidden="true">→</span>
               </Link>
@@ -1013,7 +1039,7 @@ export default function HomePage() {
         </section>
 
         {/* How it works */}
-        <section className="border-y border-[#1c1917]/15 bg-[#f3e6d7]/60">
+        <section className="border-y border-[#17211b]/15 bg-[#eceae0]/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
@@ -1033,22 +1059,22 @@ export default function HomePage() {
                   n: "01",
                   title: "Create your workspace",
                   desc: "Sign up and copy your c2s_live_... key. It is shown once and stored hashed.",
-                  color: "text-[#e8552d]",
+                  color: "text-[#16875a]",
                 },
                 {
                   n: "02",
                   title: "Connect WhatsApp & store",
                   desc: "Save your WhatsApp number, payment details, and call our checkout endpoint from your cart.",
-                  color: "text-[#445bd1]",
+                  color: "text-[#0f6f73]",
                 },
                 {
                   n: "03",
                   title: "Approve orders in chat",
                   desc: "Customers finish on WhatsApp. Reply APPROVE or REJECT and they get notified automatically.",
-                  color: "text-[#10762d]",
+                  color: "text-[#c96b45]",
                 },
               ].map((step) => (
-                <div key={step.n} className="border-t-2 border-[#1c1917]/20 pt-5">
+                <div key={step.n} className="border-t-2 border-[#17211b]/20 pt-5">
                   <span
                     className={`font-display text-4xl tracking-[-0.04em] ${step.color}`}
                   >
@@ -1071,25 +1097,25 @@ export default function HomePage() {
           id="waitlist"
           className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-16"
         >
-          <div className="rounded-[28px] border border-[#1c1917]/15 bg-[#ead8c4] p-5 sm:p-10 lg:p-12 grid lg:grid-cols-12 gap-10 items-start">
+          <div className="rounded-[28px] border border-[#17211b]/15 bg-[#e2ddcd] p-5 sm:p-10 lg:p-12 grid lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5">
               <span className="chip-label">Founding teams</span>
               <h2 className="mt-4 font-display text-[34px] sm:text-[46px] leading-[1.02] tracking-[-0.03em] text-foreground">
                 Lock in your founding spot.
               </h2>
-              <p className="mt-4 text-sm text-[#4a3f37] leading-relaxed max-w-sm">
+              <p className="mt-4 text-sm text-[#35453c] leading-relaxed max-w-sm">
                 Early access comes with a 5-day free trial and 50% off for the
                 first 20 stores and agencies on WARelay.
               </p>
 
-              <ul className="mt-7 space-y-3 text-sm text-[#3c342d]">
+              <ul className="mt-7 space-y-3 text-sm text-[#35453c]">
                 {[
                   "5-day free trial, no credit card",
                   "50% founding discount for the first 20 teams",
                   "Voice briefs + WhatsApp checkout in one workspace",
                 ].map((perk) => (
                   <li key={perk} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-4.5 w-4.5 items-center justify-center rounded border border-[#1c1917] bg-[#f6cb3a] text-[10px] font-bold text-[#1c1917]">
+                    <span className="mt-0.5 inline-flex h-4.5 w-4.5 items-center justify-center rounded border border-[#17211b] bg-[#e5ad3a] text-[10px] font-bold text-[#17211b]">
                       ✓
                     </span>
                     <span>{perk}</span>
@@ -1100,8 +1126,8 @@ export default function HomePage() {
 
             <div className="lg:col-span-7 min-w-0">
               {status === "success" ? (
-                <div className="rounded-2xl border-2 border-[#1c1917] bg-[#fffaf4] p-6 sm:p-8 shadow-[6px_6px_0_#1c1917]">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#10762d]">
+                <div className="rounded-2xl border-2 border-[#17211b] bg-[#fbfaf3] p-6 sm:p-8 shadow-[6px_6px_0_#17211b]">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#16875a]">
                     Registered
                   </p>
                   <p className="mt-2 text-[15px] text-foreground leading-relaxed">
@@ -1121,7 +1147,7 @@ export default function HomePage() {
               ) : (
                 <form
                   onSubmit={handleSubmit}
-                  className="rounded-2xl border-2 border-[#1c1917] bg-[#fffaf4] p-5 sm:p-8 space-y-4 shadow-[6px_6px_0_#1c1917]"
+                  className="rounded-2xl border-2 border-[#17211b] bg-[#fbfaf3] p-5 sm:p-8 space-y-4 shadow-[6px_6px_0_#17211b]"
                   noValidate
                 >
                   <div className="grid sm:grid-cols-2 gap-4">
@@ -1139,7 +1165,7 @@ export default function HomePage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Ali Khan"
-                        className="w-full px-3 py-2.5 rounded-lg bg-[#f7ede1] border border-[#1c1917]/25 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-[#1c1917] focus:ring-2 focus:ring-[#f27141]/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-lg bg-[#f3f1e7] border border-[#17211b]/25 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-[#17211b] focus:ring-2 focus:ring-[#16875a]/30 transition-colors"
                       />
                     </div>
 
@@ -1157,7 +1183,7 @@ export default function HomePage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="ali@studio.com"
-                        className="w-full px-3 py-2.5 rounded-lg bg-[#f7ede1] border border-[#1c1917]/25 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-[#1c1917] focus:ring-2 focus:ring-[#f27141]/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-lg bg-[#f3f1e7] border border-[#17211b]/25 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-[#17211b] focus:ring-2 focus:ring-[#16875a]/30 transition-colors"
                       />
                     </div>
                   </div>
@@ -1177,7 +1203,7 @@ export default function HomePage() {
                         value={whatsappNumber}
                         onChange={(e) => setWhatsappNumber(e.target.value)}
                         placeholder="+923001234567"
-                        className="w-full px-3 py-2.5 rounded-lg bg-[#f7ede1] border border-[#1c1917]/25 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-[#1c1917] focus:ring-2 focus:ring-[#f27141]/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-lg bg-[#f3f1e7] border border-[#17211b]/25 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-[#17211b] focus:ring-2 focus:ring-[#16875a]/30 transition-colors"
                       />
                     </div>
 
@@ -1192,7 +1218,7 @@ export default function HomePage() {
                         id="business-type"
                         value={businessType}
                         onChange={(e) => setBusinessType(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-lg bg-[#f7ede1] border border-[#1c1917]/25 text-sm text-foreground focus:outline-none focus:border-[#1c1917] focus:ring-2 focus:ring-[#f27141]/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-lg bg-[#f3f1e7] border border-[#17211b]/25 text-sm text-foreground focus:outline-none focus:border-[#17211b] focus:ring-2 focus:ring-[#16875a]/30 transition-colors"
                       >
                         <option value="agency">Agency (Voice Briefs)</option>
                         <option value="ecommerce">
@@ -1209,7 +1235,7 @@ export default function HomePage() {
                     <button
                       type="submit"
                       disabled={status === "loading"}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-md bg-[#1c1917] hover:bg-[#2e2925] disabled:opacity-60 text-[#f7ede1] text-sm font-medium transition-colors cursor-pointer"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md bg-[#17211b] hover:bg-[#24322a] disabled:opacity-60 text-[#f3f1e7] text-sm font-medium transition-colors cursor-pointer"
                     >
                       {status === "loading"
                         ? "Submitting..."
@@ -1240,7 +1266,7 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#1c1917]/15 bg-[#f3e6d7]/60">
+      <footer className="border-t border-[#17211b]/15 bg-[#eceae0]/60">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="lg:col-span-2">
@@ -1288,7 +1314,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          <div className="mt-10 pt-6 border-t border-[#1c1917]/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-subtle">
+          <div className="mt-10 pt-6 border-t border-[#17211b]/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-subtle">
             <span>© 2027 WARelay. All rights reserved.</span>
             <span className="font-mono text-[10.5px]">
               Built for WhatsApp-first teams

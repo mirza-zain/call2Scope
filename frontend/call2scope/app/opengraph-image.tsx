@@ -18,8 +18,8 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px 80px",
-          background: "#f7ede1",
-          color: "#1c1917",
+          background: "#f3f1e7",
+          color: "#17211b",
           fontFamily: "serif",
         }}
       >
@@ -39,7 +39,7 @@ export default function OpenGraphImage() {
               width: "18px",
               height: "18px",
               borderRadius: "9999px",
-              background: "#1c1917",
+              background: "#17211b",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -50,7 +50,7 @@ export default function OpenGraphImage() {
                 width: "6px",
                 height: "6px",
                 borderRadius: "9999px",
-                background: "#ee80b7",
+                background: "#c7e06a",
               }}
             />
           </div>
@@ -72,7 +72,7 @@ export default function OpenGraphImage() {
               fontWeight: 600,
               lineHeight: 1.03,
               letterSpacing: "-0.035em",
-              color: "#1c1917",
+              color: "#17211b",
             }}
           >
             Give your WhatsApp a relay for briefs &amp; orders.
@@ -81,7 +81,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "27px",
               lineHeight: 1.4,
-              color: "#595149",
+              color: "#4f5a53",
               fontFamily: "sans-serif",
             }}
           >
@@ -96,14 +96,14 @@ export default function OpenGraphImage() {
             alignItems: "center",
             justifyContent: "space-between",
             fontSize: "22px",
-            color: "#8b7d6f",
-            borderTop: "2px solid #d8c5ae",
+            color: "#7b857d",
+            borderTop: "2px solid #d0ccb9",
             paddingTop: "28px",
             fontFamily: "sans-serif",
           }}
         >
           <span>AI Voice-Note Intake · WhatsApp Checkout API</span>
-          <span style={{ color: "#e8552d" }}>5-day free trial</span>
+          <span style={{ color: "#16875a" }}>5-day free trial</span>
         </div>
       </div>
     ),
