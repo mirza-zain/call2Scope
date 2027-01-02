@@ -31,6 +31,7 @@ def _serialize_settings(tenant: dict) -> dict:
         "meta_waba_id": tenant.get("meta_waba_id") or "",
         "payment_details": tenant.get("payment_details") or "",
         "payment_mode": tenant.get("payment_mode") or "manual_ss",
+        "workflow_mode": tenant.get("workflow_mode") or "checkout",
         "bank_name": tenant.get("bank_name") or "",
         "account_title": tenant.get("account_title") or "",
         "account_number": tenant.get("account_number") or "",
@@ -141,7 +142,8 @@ def update_settings(
                     payment_details = %s,
                     owner_whatsapp_number = %s,
                     owner_whatsapp = %s,
-                    payment_mode = %s
+                    payment_mode = %s,
+                    workflow_mode = COALESCE(%s, workflow_mode)
                 WHERE tenant_id = %s
                 RETURNING *
                 """,
@@ -154,6 +156,7 @@ def update_settings(
                     owner_digits,
                     owner_digits,
                     payload.payment_mode,
+                    payload.workflow_mode,
                     tenant["tenant_id"],
                 ),
             )

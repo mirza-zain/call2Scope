@@ -1,14 +1,16 @@
+import json
 import re
-import base64
+import time
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
 from auth import get_tenant
-from config import META_VERIFY_TOKEN, META_ACCESS_TOKEN, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+from config import META_VERIFY_TOKEN, META_ACCESS_TOKEN
 from db import get_conn
 from schemas import IncomingWebhook
 from security import normalize_phone, verify_meta_signature
+from services.agent import extract_brief, get_reply, transcribe_voice_note
 from services.cloudinary import upload_payment_screenshot
 from services.whatsapp import build_payment_instructions, send_whatsapp_message
 
@@ -55,6 +57,204 @@ def _fetch_latest_active_session_for_phone(from_digits: str):
                 (from_digits,),
             )
             return cur.fetchone()
+
+
+def _fetch_voice_agent_tenant(phone_number_id: str | None):
+    if not phone_number_id:
+        return None
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    tenant_id,
+                    COALESCE(owner_whatsapp_number, owner_whatsapp) AS owner_wa_effective
+                FROM tenants
+                WHERE meta_phone_number_id = %s AND workflow_mode = 'voice_brief'
+                LIMIT 1
+                """,
+                (phone_number_id,),
+            )
+            return cur.fetchone()
+
+
+def _fetch_voice_conversation(tenant_id: str, customer_phone: str) -> list[dict[str, str]]:
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT messages
+                FROM agent_conversations
+                WHERE tenant_id = %s AND customer_phone = %s
+                """,
+                (tenant_id, customer_phone),
+            )
+            conversation = cur.fetchone()
+
+    if not conversation:
+        return []
+    messages = conversation.get("messages") or []
+    if isinstance(messages, str):
+        messages = json.loads(messages)
+    if not isinstance(messages, list):
+        raise ValueError("Stored voice conversation has an invalid message history.")
+    return messages
+
+
+def _save_voice_conversation(
+    tenant_id: str, customer_phone: str, messages: list[dict[str, str]]
+) -> None:
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO agent_conversations (tenant_id, customer_phone, messages)
+                VALUES (%s, %s, %s::jsonb)
+                ON CONFLICT (tenant_id, customer_phone)
+                DO UPDATE SET messages = EXCLUDED.messages, updated_at = NOW()
+                """,
+                (tenant_id, customer_phone, json.dumps(messages, ensure_ascii=False)),
+            )
+            conn.commit()
+
+
+def _complete_voice_brief(
+    tenant_id: str,
+    customer_phone: str,
+    messages: list[dict[str, str]],
+    brief: dict,
+) -> None:
+    transcript = "\n".join(
+        message["content"] for message in messages if message.get("role") == "user"
+    )
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO voice_briefs (tenant_id, customer_phone, transcript, brief)
+                VALUES (%s, %s, %s, %s::jsonb)
+                """,
+                (
+                    tenant_id,
+                    customer_phone,
+                    transcript,
+                    json.dumps(brief, ensure_ascii=False),
+                ),
+            )
+            cur.execute(
+                """
+                DELETE FROM agent_conversations
+                WHERE tenant_id = %s AND customer_phone = %s
+                """,
+                (tenant_id, customer_phone),
+            )
+            conn.commit()
+
+
+def _format_voice_brief(brief: dict) -> str:
+    features = brief.get("features") or []
+    feature_lines = "\n".join(f"- {feature}" for feature in features) or "- None provided"
+    return (
+        f"Project: {brief.get('project_type') or 'Not specified'}\n"
+        f"Goal: {brief.get('intent') or 'Not specified'}\n"
+        f"Features:\n{feature_lines}\n"
+        f"Timeline: {brief.get('timeline') or 'Not specified'}\n"
+        f"Budget: {brief.get('budget') or 'Not specified'}"
+    )
+
+
+def _process_voice_agent_message(
+    tenant: dict,
+    from_digits: str,
+    msg: dict,
+    msg_type: str,
+    phone_number_id: str | None,
+) -> None:
+    if msg_type == "audio":
+        media_id = (msg.get("audio") or {}).get("id")
+        audio_bytes = _fetch_media_from_meta(media_id) if media_id else b""
+        if not audio_bytes:
+            send_whatsapp_message(
+                from_digits,
+                "I couldn't retrieve that voice note. Please send it again or type your message.",
+                phone_number_id,
+            )
+            return
+        try:
+            user_message = transcribe_voice_note(audio_bytes)
+        except Exception as exc:
+            print(f"[VOICE TRANSCRIPTION ERROR] {type(exc).__name__}")
+            send_whatsapp_message(
+                from_digits,
+                "I couldn't process that voice note right now. Please try again or type your message.",
+                phone_number_id,
+            )
+            return
+    elif msg_type == "text":
+        user_message = (msg.get("text") or {}).get("body", "").strip()
+        if not user_message:
+            return
+    else:
+        send_whatsapp_message(
+            from_digits,
+            "Please send a voice note or a text message describing your project.",
+            phone_number_id,
+        )
+        return
+
+    history: list[dict[str, str]] = []
+    history_with_user = [{"role": "user", "content": user_message}]
+    try:
+        history = _fetch_voice_conversation(tenant["tenant_id"], from_digits)
+        history_with_user = history + [{"role": "user", "content": user_message}]
+        brief = extract_brief(history_with_user)
+
+        if brief["missing_info"]:
+            reply = get_reply(history, user_message)
+            updated_history = history_with_user + [
+                {"role": "assistant", "content": reply}
+            ]
+            _save_voice_conversation(
+                tenant["tenant_id"], from_digits, updated_history
+            )
+            send_whatsapp_message(from_digits, reply, phone_number_id)
+            return
+
+        _complete_voice_brief(
+            tenant["tenant_id"], from_digits, history_with_user, brief
+        )
+        send_whatsapp_message(
+            from_digits,
+            "I'm the automated assistant. Thanks! I've shared your project brief "
+            "with the team, and they'll follow up soon.",
+            phone_number_id,
+        )
+        owner_digits = normalize_phone(tenant.get("owner_wa_effective"))
+        if owner_digits:
+            send_whatsapp_message(
+                owner_digits,
+                (
+                    f"New project brief from +{from_digits}\n\n"
+                    f"{_format_voice_brief(brief)}"
+                ),
+                phone_number_id,
+            )
+    except Exception as exc:
+        print(f"[VOICE AGENT ERROR] {type(exc).__name__}: {exc}")
+        try:
+            _save_voice_conversation(
+                tenant["tenant_id"],
+                from_digits,
+                history_with_user,
+            )
+        except Exception as save_exc:
+            print(f"[VOICE CONVERSATION SAVE ERROR] {type(save_exc).__name__}")
+        send_whatsapp_message(
+            from_digits,
+            "I'm having trouble processing your project details right now. Please try again shortly.",
+            phone_number_id,
+        )
 
 
 def _format_items(items: list, currency: str) -> str:
@@ -321,7 +521,6 @@ def _process_meta_event(data: dict) -> None:
                 return
 
             # Generate a filename based on order code and timestamp
-            import time
             filename = f"order_{order_code}_{int(time.time())}.jpg"
 
             # Upload to Cloudinary
@@ -380,6 +579,17 @@ def _process_meta_event(data: dict) -> None:
                 )
             return
 
+        return
+
+    voice_tenant = _fetch_voice_agent_tenant(phone_number_id)
+    if voice_tenant:
+        _process_voice_agent_message(
+            voice_tenant,
+            from_digits,
+            msg,
+            msg_type,
+            phone_number_id,
+        )
         return
 
     # 3. No active order found for sender

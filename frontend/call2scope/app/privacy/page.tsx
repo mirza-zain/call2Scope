@@ -78,7 +78,8 @@ export default function PrivacyPage() {
                 WhatsApp Cloud API webhook events:
               </strong>{" "}
               sender phone numbers, text message bodies related to active
-              orders, and image media IDs submitted as payment proof.
+              orders, image media IDs submitted as payment proof, and voice
+              notes and transcripts submitted for project intake.
             </li>
             <li>
               <strong className="text-foreground">Waitlist data:</strong> name,
@@ -97,8 +98,12 @@ export default function PrivacyPage() {
             (`X-Hub-Signature-256`) and processed solely to match order codes,
             record delivery addresses, attach payment-proof references, send
             order status alerts to the merchant owner, and notify customers when
-            an order is approved or rejected. We do not sell WhatsApp message
-            data or use it for third-party advertising.
+            an order is approved or rejected. In voice brief mode, audio is sent
+            to Groq for transcription; the transcript and follow-up conversation
+            are sent to Groq to generate replies and structured briefs. The
+            conversation transcript and completed brief are stored for the
+            business owner. We do not sell WhatsApp message data or use it for
+            third-party advertising.
           </p>
         </section>
 
@@ -110,7 +115,8 @@ export default function PrivacyPage() {
             Application and order records are stored in managed PostgreSQL
             (Neon Serverless PostgreSQL). Passwords are hashed using bcrypt, API
             keys are stored exclusively as SHA-256 hashes (never in plaintext),
-            and tenant queries are strictly isolated by authenticated
+            voice conversations and completed briefs are associated with their
+            tenant, and tenant queries are strictly isolated by authenticated
             `tenant_id`. Access tokens and secrets are never logged.
           </p>
         </section>

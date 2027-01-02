@@ -195,6 +195,7 @@ const NAV_ITEMS = [
   { id: "checkout-api", label: "Checkout API" },
   { id: "orders-api", label: "Orders & approvals" },
   { id: "webhook-flow", label: "WhatsApp flow" },
+  { id: "voice-agent", label: "Voice brief mode" },
   { id: "faq", label: "Troubleshooting FAQ" },
 ];
 
@@ -540,6 +541,38 @@ export default function DocsManualPage() {
                   </p>
                 </li>
               ))}
+            </ol>
+          </section>
+
+          {/* Voice Brief Workflow */}
+          <section
+            id="voice-agent"
+            className="py-10 border-b border-border space-y-5 scroll-mt-20"
+          >
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Voice brief mode
+            </h2>
+            <ol className="list-decimal pl-5 space-y-3 text-sm text-muted leading-relaxed">
+              <li>
+                Apply <code className="font-mono text-foreground">backend/migrations/002_voice_agent.sql</code>{" "}
+                to your PostgreSQL database and configure{" "}
+                <code className="font-mono text-foreground">GROQ_API_KEY</code>{" "}
+                on the backend deployment.
+              </li>
+              <li>
+                In Dashboard → Settings, choose{" "}
+                <strong className="text-foreground">Voice notes and project briefs</strong>.
+                Configure the Meta Phone Number ID, WhatsApp business number,
+                and owner alert number. The Meta webhook must be subscribed to
+                WhatsApp message events.
+              </li>
+              <li>
+                Send a voice note or text message to the connected business
+                number. The assistant asks for missing project details; once
+                goal, type, features, timeline, and budget are collected, it
+                sends the brief to the owner and saves it in Dashboard → Voice
+                briefs.
+              </li>
             </ol>
           </section>
 

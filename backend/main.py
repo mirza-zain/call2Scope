@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import ALLOWED_ORIGINS
 from db import get_conn
-from routers import auth, checkout, orders, tenant, waitlist, webhook, uploads
+from routers import agent, auth, checkout, orders, tenant, waitlist, webhook, uploads
 
 app = FastAPI(
     title="WARelay API",
@@ -21,6 +21,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(checkout.router)
+app.include_router(agent.router)
 app.include_router(orders.router)
 app.include_router(tenant.router)
 app.include_router(webhook.router)

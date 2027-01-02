@@ -13,9 +13,10 @@ import {
   getOneTimeApiKey,
   type OrderRecord,
   type TenantSettings,
+  type VoiceBriefRecord,
 } from "@/lib/api";
 
-type Tab = "orders" | "settings" | "quickstart";
+type Tab = "orders" | "briefs" | "settings" | "quickstart";
 
 interface TestCartItem {
   sku: string;
@@ -65,6 +66,8 @@ export default function DashboardPage() {
   const [tab, setTab] = useState<Tab>("orders");
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [voiceBriefs, setVoiceBriefs] = useState<VoiceBriefRecord[]>([]);
+  const [briefsError, setBriefsError] = useState("");
   const [settings, setSettings] = useState<TenantSettings | null>(null);
   const [oneTimeKey, setOneTimeKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
@@ -75,6 +78,9 @@ export default function DashboardPage() {
   const [settingsMsg, setSettingsMsg] = useState("");
   const [settingsErr, setSettingsErr] = useState("");
   const [ordersErr, setOrdersErr] = useState("");
+  const [workflowMode, setWorkflowMode] = useState<
+    "checkout" | "voice_brief"
+  >("checkout");
   const [rotatingKey, setRotatingKey] = useState(false);
   const [actionOrder, setActionOrder] = useState<string | null>(null);
 
@@ -115,6 +121,9 @@ export default function DashboardPage() {
     setOwnerWaNumber(s.owner_whatsapp_number || "");
     setMetaPhoneId(s.meta_phone_number_id || "");
     setMetaWabaId(s.meta_waba_id || "");
+    setWorkflowMode(
+      s.workflow_mode === "voice_brief" ? "voice_brief" : "checkout"
+    );
     setPaymentMode(
       s.payment_mode === "payment_link" ? "payment_link" : "manual_ss"
     );
@@ -123,12 +132,17 @@ export default function DashboardPage() {
 
   const loadDashboard = useCallback(async () => {
     try {
-      const [settingsRes, ordersRes] = await Promise.all([
+      const [settingsRes, ordersRes, briefsRes] = await Promise.all([
         apiFetch("/v1/tenant/settings"),
         apiFetch("/v1/orders"),
+        apiFetch("/v1/agent/briefs"),
       ]);
 
-      if (settingsRes.status === 401 || ordersRes.status === 401) {
+      if (
+        settingsRes.status === 401 ||
+        ordersRes.status === 401 ||
+        briefsRes.status === 401
+      ) {
         clearStoredToken();
         router.replace("/login");
         return;
@@ -144,10 +158,20 @@ export default function DashboardPage() {
         setOrders(oData?.orders || []);
       }
 
+      if (briefsRes.ok) {
+        const bData = await briefsRes.json();
+        setVoiceBriefs(bData?.briefs || []);
+        setBriefsError("");
+      } else {
+        const bData = await briefsRes.json().catch(() => null);
+        setBriefsError(formatApiError(bData?.detail));
+      }
+
       const params = new URLSearchParams(window.location.search);
       const requestedTab = params.get("tab");
       if (
         requestedTab === "orders" ||
+        requestedTab === "briefs" ||
         requestedTab === "settings" ||
         requestedTab === "quickstart"
       ) {
@@ -310,6 +334,21 @@ export default function DashboardPage() {
     }
   }
 
+  async function handleRefreshVoiceBriefs() {
+    try {
+      const res = await apiFetch("/v1/agent/briefs");
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setBriefsError(formatApiError(data?.detail));
+        return;
+      }
+      setVoiceBriefs(data?.briefs || []);
+      setBriefsError("");
+    } catch {
+      setBriefsError("Could not reach the backend API. Check your server URL.");
+    }
+  }
+
   async function handleOrderAction(
     orderCode: string,
     action: "approve" | "reject" | "delete"
@@ -369,6 +408,7 @@ export default function DashboardPage() {
           meta_phone_number_id: metaPhoneId.trim() || null,
           meta_waba_id: metaWabaId.trim() || null,
           payment_mode: paymentMode,
+          workflow_mode: workflowMode,
           payment_details: paymentDetails.trim() || null,
         }),
       });
@@ -571,6 +611,7 @@ window.location.href = data.whatsapp_url;`;
             {(
               [
                 { id: "orders", label: "Orders" },
+                { id: "briefs", label: "Voice briefs" },
                 { id: "settings", label: "Settings" },
                 { id: "quickstart", label: "Quickstart" },
               ] as const
@@ -806,6 +847,98 @@ window.location.href = data.whatsapp_url;`;
           </section>
         )}
 
+        {/* VOICE BRIEFS */}
+        {tab === "briefs" && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  Voice briefs
+                </h1>
+                <p className="text-sm text-muted mt-0.5">
+                  Completed project intakes from WhatsApp voice notes and messages.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRefreshVoiceBriefs}
+                className="px-3.5 py-1.5 rounded-md border border-border hover:border-accent text-xs font-medium text-foreground transition-colors cursor-pointer"
+              >
+                Refresh
+              </button>
+            </div>
+            {briefsError && (
+              <p role="alert" className="text-sm text-[#b43428]">
+                {briefsError}
+              </p>
+            )}
+            {voiceBriefs.length === 0 ? (
+              <div className="rounded-xl border border-border bg-surface p-8 text-center">
+                <p className="text-sm text-foreground font-medium">
+                  No completed briefs yet
+                </p>
+                <p className="mt-1.5 text-sm text-muted">
+                  Choose Voice brief in Settings, then ask a client to send a
+                  voice note or describe their project by text.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {voiceBriefs.map((record) => (
+                  <article
+                    key={record.brief_id}
+                    className="rounded-xl border border-border bg-surface p-5 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 className="font-medium text-foreground">
+                        {record.brief.project_type || "Project brief"}
+                      </h2>
+                      <span className="font-mono text-xs text-subtle">
+                        +{record.customer_phone} ·{" "}
+                        {new Date(record.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-subtle">Goal</dt>
+                        <dd className="text-foreground">
+                          {record.brief.intent || "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-subtle">Timeline</dt>
+                        <dd className="text-foreground">
+                          {record.brief.timeline || "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-subtle">Budget</dt>
+                        <dd className="text-foreground">
+                          {record.brief.budget || "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-subtle">Features</dt>
+                        <dd className="text-foreground">
+                          {record.brief.features.join(", ") || "Not provided"}
+                        </dd>
+                      </div>
+                    </dl>
+                    <details className="text-sm text-muted">
+                      <summary className="cursor-pointer hover:text-foreground">
+                        View conversation transcript
+                      </summary>
+                      <p className="mt-2 whitespace-pre-wrap">
+                        {record.transcript}
+                      </p>
+                    </details>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* TAB 2: SETTINGS / ONBOARDING */}
         {tab === "settings" && (
           <section className="grid lg:grid-cols-12 gap-8 items-start">
@@ -815,14 +948,11 @@ window.location.href = data.whatsapp_url;`;
             >
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                  Store &amp; WhatsApp settings
+                  Workspace &amp; WhatsApp settings
                 </h1>
                 <p className="text-sm text-muted mt-0.5">
-                  Used for dynamic{" "}
-                  <code className="font-mono text-xs text-foreground">
-                    wa.me
-                  </code>{" "}
-                  links, order alerts, and payment instructions.
+                  Configure your selected checkout or voice brief workflow and
+                  connected WhatsApp number.
                 </p>
               </div>
 
@@ -860,6 +990,36 @@ window.location.href = data.whatsapp_url;`;
                     className="w-full px-3 py-2.5 rounded-md bg-background border border-border text-sm text-foreground placeholder:text-subtle focus:outline-none focus:border-accent"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="s-workflow-mode"
+                  className="block text-xs text-muted mb-1.5"
+                >
+                  WhatsApp workflow
+                </label>
+                <select
+                  id="s-workflow-mode"
+                  value={workflowMode}
+                  onChange={(e) =>
+                    setWorkflowMode(
+                      e.target.value === "voice_brief"
+                        ? "voice_brief"
+                        : "checkout"
+                    )
+                  }
+                  className="w-full px-3 py-2.5 rounded-md bg-background border border-border text-sm text-foreground focus:outline-none focus:border-accent"
+                >
+                  <option value="checkout">Checkout and order tracking</option>
+                  <option value="voice_brief">
+                    Voice notes and project briefs
+                  </option>
+                </select>
+                <p className="mt-1.5 text-xs text-muted">
+                  Voice brief mode needs a connected Meta number and the
+                  backend&apos;s GROQ_API_KEY configuration.
+                </p>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">

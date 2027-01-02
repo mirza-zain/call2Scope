@@ -149,6 +149,21 @@ export interface OrderRecord {
   updated_at?: string;
 }
 
+export interface VoiceBriefRecord {
+  brief_id: number;
+  customer_phone: string;
+  transcript: string;
+  brief: {
+    intent: string | null;
+    project_type: string | null;
+    features: string[];
+    timeline: string | null;
+    budget: string | null;
+    missing_info: string[];
+  };
+  created_at: string;
+}
+
 export interface TenantSettings {
   tenant_id: string;
   business_name: string;
@@ -159,6 +174,7 @@ export interface TenantSettings {
   meta_waba_id: string;
   payment_details: string;
   payment_mode: "manual_ss" | "payment_link";
+  workflow_mode: "checkout" | "voice_brief";
   api_key_prefix: string;
   plan_status: string;
   discount_pct: number;

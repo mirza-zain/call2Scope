@@ -110,6 +110,7 @@ class TenantSettingsUpdateRequest(BaseModel):
     payment_details: Optional[str] = Field(default=None, max_length=1500)
     owner_whatsapp_number: Optional[str] = Field(default=None, max_length=32)
     payment_mode: str = Field(default="manual_ss", max_length=24)
+    workflow_mode: Optional[str] = Field(default=None, max_length=24)
 
     @field_validator("business_name")
     @classmethod
@@ -133,6 +134,16 @@ class TenantSettingsUpdateRequest(BaseModel):
         cleaned = v.strip().lower()
         if cleaned not in ("manual_ss", "payment_link"):
             raise ValueError("payment_mode must be 'manual_ss' or 'payment_link'")
+        return cleaned
+
+    @field_validator("workflow_mode")
+    @classmethod
+    def validate_workflow_mode(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if cleaned not in ("checkout", "voice_brief"):
+            raise ValueError("workflow_mode must be 'checkout' or 'voice_brief'")
         return cleaned
 
 
