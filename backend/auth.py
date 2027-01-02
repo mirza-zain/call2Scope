@@ -1,18 +1,30 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import Cookie, Header, HTTPException
 
 from config import SESSION_COOKIE_NAME
-from datetime import timezone
-from datetime_utils import as_utc
 from db import get_conn
 from security import decode_access_token, hash_api_key
 
 
+def _parse_trial_end(trial_end) -> Optional[datetime]:
+    """Parse trial_end from Postgres/string and always return a UTC-aware datetime."""
+    if not trial_end:
+        return None
+    if isinstance(trial_end, str):
+        try:
+            trial_end = datetime.fromisoformat(trial_end.replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            return None
+    if isinstance(trial_end, datetime) and trial_end.tzinfo is None:
+        return trial_end.replace(tzinfo=timezone.utc)
+    return trial_end
+
+
 def _check_tenant_status(tenant: dict) -> dict:
     """Check trial status and payment expiry, raise HTTPException if expired.
-    
+
     Rules:
     - Trial: 5 days from account creation
     - After trial ends: 2-day grace period where API still works
@@ -25,33 +37,16 @@ def _check_tenant_status(tenant: dict) -> dict:
             detail="API access suspended. Please send your payment screenshot to reactivate WARelay.",
         )
 
-    trial_end = tenant.get("trial_ends_at")
     plan_status = tenant.get("plan_status", "trial")
+    trial_end = _parse_trial_end(tenant.get("trial_ends_at"))
 
-    # If in trial period
     if plan_status == "trial" and trial_end:
-        from datetime import datetime, timedelta
-
         now = datetime.now(timezone.utc)
-        # Parse trial_end - could be datetime object or string
-        if isinstance(trial_end, str):
-            try:
-                trial_end = as_utc(trial_end)
-            except (ValueError, TypeError):
-                trial_end = None
-        elif trial_end is not None:
-            try:
-                trial_end = as_utc(trial_end)
-            except (ValueError, TypeError):
-                trial_end = None
 
-        if trial_end and now > trial_end:
-            # Trial period ended - check grace period
+        if now > trial_end:
             grace_end = trial_end + timedelta(days=2)
             if now > grace_end:
-                # Grace period expired - clear API key
                 if tenant.get("api_key"):
-                    # Clear the API key
                     try:
                         with get_conn() as conn:
                             with conn.cursor() as cur:
@@ -66,13 +61,12 @@ def _check_tenant_status(tenant: dict) -> dict:
                     status_code=402,
                     detail=(
                         f"Your 5-day free trial has ended. You qualify for "
-                        f"{tenant.get('discount_pct', 50)}% off for your first month—"
+                        f"{tenant.get('discount_pct', 50)}% off as a founding user—"
                         f"reply with your payment screenshot to activate."
                     ),
                 )
-            # Within grace period - API still works
+            # Within grace period
             days_remaining = max(0, (grace_end - now).days + 1)
-            # Att grace info to the tenant dict for dashboard display
             tenant["_grace_days"] = days_remaining
             tenant["_is_in_grace"] = True
         else:
@@ -81,67 +75,12 @@ def _check_tenant_status(tenant: dict) -> dict:
             tenant["_trial_days"] = days_left
             tenant["_is_in_trial"] = True
 
-    elif plan_status == "active":
-        # Account is active - no restrictions
-        pass
-
-    # suspended state already handled above
     return tenant
 
 
 def _check_tenant_status_current(tenant: dict) -> dict:
-    """Simplified status check for get_tenant (API-key auth)."""
-    if not tenant.get("is_active", True) or tenant.get("plan_status") == "suspended":
-        raise HTTPException(
-            status_code=403,
-            detail="API access suspended. Please send your payment screenshot to reactivate WARelay.",
-        )
-
-    trial_end = tenant.get("trial_ends_at")
-    plan_status = tenant.get("plan_status", "trial")
-
-    if plan_status == "trial" and trial_end:
-        from datetime import datetime, timedelta
-
-        now = datetime.now(timezone.utc)
-        if isinstance(trial_end, str):
-            try:
-                trial_end = as_utc(trial_end)
-            except (ValueError, TypeError):
-                trial_end = None
-        elif trial_end is not None:
-            try:
-                trial_end = as_utc(trial_end)
-            except (ValueError, TypeError):
-                trial_end = None
-
-        if trial_end and now > trial_end:
-            grace_end = trial_end + timedelta(days=2)
-            if now > grace_end:
-                if tenant.get("api_key"):
-                    try:
-                        with get_conn() as conn:
-                            with conn.cursor() as cur:
-                                cur.execute(
-                                    "UPDATE tenants SET api_key = NULL WHERE tenant_id = %s",
-                                    (tenant["tenant_id"],),
-                                )
-                                conn.commit()
-                    except Exception:
-                        pass
-                raise HTTPException(
-                    status_code=402,
-                    detail=(
-                        f"Your 5-day free trial has ended. You qualify for "
-                        f"{tenant.get('discount_pct', 50)}% off for your first month—"
-                        f"reply with your payment screenshot to activate."
-                    ),
-                )
-            # Within grace period
-            days_remaining = max(0, (grace_end - now).days + 1)
-            return {"status": "grace", "grace_days": days_remaining, "plan_status": "trial_grace"}
-
-    return {"status": "active", "plan_status": plan_status}
+    """Same check as _check_tenant_status; returns the full tenant dict."""
+    return _check_tenant_status(tenant)
 
 
 def get_tenant(authorization: Optional[str] = Header(default=None)) -> dict:
@@ -173,7 +112,7 @@ def get_tenant(authorization: Optional[str] = Header(default=None)) -> dict:
     if not tenant:
         raise HTTPException(status_code=401, detail="Invalid API key")
 
-    return _check_tenant_status_current(tenant)
+    return _check_tenant_status_current(dict(tenant))
 
 
 def get_current_tenant(
@@ -209,4 +148,4 @@ def get_current_tenant(
     if not tenant.get("is_active", True):
         raise HTTPException(status_code=403, detail="Account is suspended")
 
-    return _check_tenant_status(tenant)
+    return _check_tenant_status(dict(tenant))
