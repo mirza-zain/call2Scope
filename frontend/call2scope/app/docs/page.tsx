@@ -515,17 +515,17 @@ export default function DocsManualPage() {
                 {
                   label: "1. Customer opens wa.me link",
                   detail:
-                    "Pre-filled message includes the unique order code (e.g. ORD-D944). WARelay binds their phone number, sets status to under_review, replies with totals + payment details, and alerts the owner.",
+                    "Pre-filled message includes the unique order code (e.g. ORD-D944). WARelay binds their phone number, keeps the order awaiting payment, and replies with totals + payment details. The owner is told to wait for proof.",
                 },
                 {
                   label: "2. Customer replies with address or screenshot",
                   detail:
-                    "No order code needed for follow-up replies. Text messages are saved automatically as delivery_address; images are stored as payment_proof and trigger an owner alert.",
+                    "No order code needed for follow-up replies. Text messages and image captions are saved as the delivery address; images are stored as payment_proof and trigger an owner approval alert.",
                 },
                 {
                   label: "3. Owner approves or rejects",
                   detail:
-                    "Click Approve/Reject in the Dashboard OR reply APPROVE ORD-D944 / REJECT ORD-D944 straight from WhatsApp. The customer is notified automatically.",
+                    "After proof arrives for manual payments, click Approve/Reject in the Dashboard OR reply APPROVE ORD-D944 / REJECT ORD-D944 straight from WhatsApp. Manual orders cannot be approved before proof is received. The customer is notified automatically.",
                 },
               ].map((step) => (
                 <li

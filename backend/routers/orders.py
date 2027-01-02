@@ -9,6 +9,7 @@ router = APIRouter(prefix="/v1", tags=["Orders"])
 
 def _update_order_status(order_code: str, new_status: str, tenant: dict) -> dict:
     normalized_code = order_code.strip().upper()
+    payment_mode = tenant.get("payment_mode") or "manual_ss"
 
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -18,14 +19,38 @@ def _update_order_status(order_code: str, new_status: str, tenant: dict) -> dict
                 SET status = %s,
                     updated_at = NOW()
                 WHERE order_code = %s AND tenant_id = %s
+                  AND (%s != 'confirmed' OR %s = 'payment_link' OR payment_proof IS NOT NULL)
                 RETURNING order_code, status, customer_phone, subtotal, currency
                 """,
-                (new_status, normalized_code, tenant["tenant_id"]),
+                (
+                    new_status,
+                    normalized_code,
+                    tenant["tenant_id"],
+                    new_status,
+                    payment_mode,
+                ),
             )
             order = cur.fetchone()
             conn.commit()
 
     if not order:
+        if new_status == "confirmed" and payment_mode != "payment_link":
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT 1
+                        FROM sessions
+                        WHERE order_code = %s AND tenant_id = %s
+                        """,
+                        (normalized_code, tenant["tenant_id"]),
+                    )
+                    exists = cur.fetchone()
+            if exists:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Payment proof is required before this order can be approved.",
+                )
         raise HTTPException(status_code=404, detail=f"Order {normalized_code} not found")
 
     if order.get("customer_phone"):

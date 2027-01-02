@@ -85,6 +85,20 @@ def _handle_owner_command(
         )
         return
 
+    payment_mode = session.get("payment_mode") or "manual_ss"
+    if (
+        new_status == "confirmed"
+        and payment_mode != "payment_link"
+        and not session.get("payment_proof")
+    ):
+        send_whatsapp_message(
+            from_digits,
+            f"Payment proof has not been received for {order_code} yet. "
+            "The order is still waiting for the customer's screenshot.",
+            phone_number_id,
+        )
+        return
+
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -92,10 +106,28 @@ def _handle_owner_command(
                 UPDATE sessions
                 SET status = %s, updated_at = NOW()
                 WHERE order_code = %s AND tenant_id = %s
+                  AND (%s != 'confirmed' OR %s = 'payment_link' OR payment_proof IS NOT NULL)
+                RETURNING order_code
                 """,
-                (new_status, order_code, session["tenant_id"]),
+                (
+                    new_status,
+                    order_code,
+                    session["tenant_id"],
+                    new_status,
+                    payment_mode,
+                ),
             )
+            updated_order = cur.fetchone()
             conn.commit()
+
+    if not updated_order:
+        send_whatsapp_message(
+            from_digits,
+            f"Payment proof has not been received for {order_code} yet. "
+            "The order is still waiting for the customer's screenshot.",
+            phone_number_id,
+        )
+        return
 
     send_whatsapp_message(
         from_digits,
@@ -111,26 +143,40 @@ def _handle_owner_command(
         send_whatsapp_message(session["customer_phone"], cust_msg, phone_number_id)
 
 
-def _fetch_media_from_meta(graph_api_url: str) -> bytes:
+def _fetch_media_from_meta(media_id: str) -> bytes:
     """Fetch image bytes from Meta Graph API."""
     try:
         with httpx.Client(timeout=15.0) as client:
-            res = client.get(graph_api_url, params={"access_token": META_ACCESS_TOKEN})
-            if res.status_code == 200:
-                return res.content
-            else:
-                print(f"[META MEDIA FETCH ERROR] status={res.status_code}")
+            metadata_res = client.get(
+                f"https://graph.facebook.com/v21.0/{media_id}",
+                params={"access_token": META_ACCESS_TOKEN},
+            )
+            if metadata_res.status_code != 200:
+                print(f"[META MEDIA METADATA ERROR] status={metadata_res.status_code}")
                 return b""
-    except Exception as e:
-        print(f"[META MEDIA FETCH EXCEPTION] {type(e).__name__}: {e}")
+            media_url = metadata_res.json().get("url")
+            if not media_url:
+                print("[META MEDIA METADATA ERROR] response did not include a media URL")
+                return b""
+
+            media_res = client.get(
+                media_url,
+                headers={"Authorization": f"Bearer {META_ACCESS_TOKEN}"},
+            )
+            if media_res.status_code == 200:
+                return media_res.content
+            print(f"[META MEDIA DOWNLOAD ERROR] status={media_res.status_code}")
+    except (httpx.HTTPError, ValueError, TypeError) as e:
+        print(f"[META MEDIA FETCH ERROR] {type(e).__name__}: {e}")
         return b""
+    return b""
 
 
 def _upload_to_cloudinary(image_bytes: bytes, filename: str) -> str:
-    """Upload image bytes to Cloudinary and return the secure_url."""
+    """Upload image bytes to Cloudinary and return its URL."""
     try:
         result = upload_payment_screenshot(image_bytes, filename)
-        return result["secure_url"]
+        return result["url"]
     except Exception as e:
         print(f"[CLOUDINARY UPLOAD ERROR] {e}")
         return ""
@@ -185,7 +231,7 @@ def _process_meta_event(data: dict) -> None:
                     """
                     UPDATE sessions
                     SET customer_phone = %s,
-                        status = 'under_review',
+                        status = 'awaiting_whatsapp',
                         updated_at = NOW()
                     WHERE order_code = %s AND tenant_id = %s
                     """,
@@ -214,7 +260,12 @@ def _process_meta_event(data: dict) -> None:
                     f"Customer: +{from_digits}\n"
                     f"{items_summary}\n"
                     f"Total: {session['currency']} {session['subtotal']}\n\n"
-                    f"Reply 'APPROVE {order_code}' to confirm or 'REJECT {order_code}' to cancel."
+                    + (
+                        "Waiting for the customer's payment screenshot. "
+                        "No action is needed yet."
+                        if (session.get("payment_mode") or "manual_ss") != "payment_link"
+                        else f"Reply 'APPROVE {order_code}' to confirm or 'REJECT {order_code}' to cancel."
+                    )
                 ),
                 phone_number_id,
             )
@@ -256,10 +307,10 @@ def _process_meta_event(data: dict) -> None:
         if msg_type == "image":
             image_obj = msg.get("image") or {}
             media_id = image_obj.get("id", "unknown")
+            caption = (image_obj.get("caption") or "").strip()
 
             # Fetch the image bytes from Meta Graph API
-            graph_api_url = f"https://graph.facebook.com/v21.0/{media_id}"
-            image_bytes = _fetch_media_from_meta(graph_api_url)
+            image_bytes = _fetch_media_from_meta(media_id)
 
             if not image_bytes:
                 send_whatsapp_message(
@@ -291,11 +342,17 @@ def _process_meta_event(data: dict) -> None:
                         """
                         UPDATE sessions
                         SET payment_proof = %s,
+                            delivery_address = COALESCE(NULLIF(%s, ''), delivery_address),
                             status = 'under_review',
                             updated_at = NOW()
                         WHERE order_code = %s AND tenant_id = %s
                         """,
-                        (cloudinary_url, order_code, active_session["tenant_id"]),
+                        (
+                            cloudinary_url,
+                            caption,
+                            order_code,
+                            active_session["tenant_id"],
+                        ),
                     )
                     conn.commit()
 
@@ -308,7 +365,7 @@ def _process_meta_event(data: dict) -> None:
 
             # Notify the owner
             if owner_digits:
-                addr = active_session.get("delivery_address") or "Not provided yet"
+                addr = caption or active_session.get("delivery_address") or "Not provided yet"
                 send_whatsapp_message(
                     owner_digits,
                     (
@@ -421,7 +478,7 @@ def simulate_whatsapp_webhook(
             cur.execute(
                 """
                 UPDATE sessions
-                SET customer_phone = %s, status = 'under_review', updated_at = NOW()
+                SET customer_phone = %s, status = 'awaiting_whatsapp', updated_at = NOW()
                 WHERE order_code = %s AND tenant_id = %s
                 """,
                 (sender_digits, order_code, tenant["tenant_id"]),
@@ -434,7 +491,7 @@ def simulate_whatsapp_webhook(
     return {
         "mode": "customer_order",
         "order_code": order_code,
-        "new_status": "under_review",
+        "new_status": "awaiting_whatsapp",
         "customer_reply": (
             f"Got it! Order {order_code} received:\n{items_summary}\n\n"
             f"Subtotal: {session['currency']} {session['subtotal']}\n\n"

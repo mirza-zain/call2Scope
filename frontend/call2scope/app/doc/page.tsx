@@ -285,7 +285,9 @@ export default function DocsPage() {
                 <code className="font-mono text-[12px] text-foreground">
                   owner_whatsapp
                 </code>{" "}
-                number gets an order summary. Reply directly in the chat:
+                number gets an order summary. For manual screenshot payments,
+                approve only after the payment proof arrives. Reply directly in
+                the chat:
               </p>
             </div>
 

@@ -673,6 +673,9 @@ window.location.href = data.whatsapp_url;`;
                         STATUS_STYLE[order.status] ||
                         STATUS_STYLE.awaiting_whatsapp;
                       const isBusy = actionOrder === order.order_code;
+                      const canApprove =
+                        settings?.payment_mode === "payment_link" ||
+                        Boolean(order.payment_proof);
                       return (
                         <tr key={order.order_code} className="align-top">
                           <td className="px-4 py-3.5">
@@ -685,9 +688,14 @@ window.location.href = data.whatsapp_url;`;
                               </span>
                             )}
                             {order.payment_proof && (
-                              <span className="inline-block mt-1 font-mono text-[10px] text-accent">
-                                Proof attached
-                              </span>
+                              <a
+                                href={order.payment_proof}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block mt-1 font-mono text-[10px] text-accent hover:underline"
+                              >
+                                View payment proof
+                              </a>
                             )}
                           </td>
                           <td className="px-4 py-3.5 text-xs text-muted">
@@ -716,7 +724,16 @@ window.location.href = data.whatsapp_url;`;
                             <div className="inline-flex items-center gap-2">
                               <button
                                 type="button"
-                                disabled={isBusy || order.status === "confirmed"}
+                                disabled={
+                                  isBusy ||
+                                  order.status === "confirmed" ||
+                                  !canApprove
+                                }
+                                title={
+                                  !canApprove
+                                    ? "Payment proof is required before approval."
+                                    : undefined
+                                }
                                 onClick={() =>
                                   handleOrderAction(order.order_code, "approve")
                                 }
