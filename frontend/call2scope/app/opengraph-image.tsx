@@ -18,10 +18,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px 80px",
-          background:
-            "radial-gradient(ellipse 80% 70% at 50% 0%, #1c2e27 0%, #111514 55%, #0d0e0e 100%)",
-          color: "#f5f4f0",
-          fontFamily: "sans-serif",
+          background: "#f7ede1",
+          color: "#1c1917",
+          fontFamily: "serif",
         }}
       >
         {/* Brand row */}
@@ -37,12 +36,24 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              width: "14px",
-              height: "14px",
+              width: "18px",
+              height: "18px",
               borderRadius: "9999px",
-              background: "#78cca9",
+              background: "#1c1917",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
-          />
+          >
+            <div
+              style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "9999px",
+                background: "#ee80b7",
+              }}
+            />
+          </div>
           <span>WARelay</span>
         </div>
 
@@ -52,25 +63,26 @@ export default function OpenGraphImage() {
             display: "flex",
             flexDirection: "column",
             gap: "24px",
-            maxWidth: "920px",
+            maxWidth: "980px",
           }}
         >
           <div
             style={{
-              fontSize: "68px",
+              fontSize: "76px",
               fontWeight: 600,
-              lineHeight: 1.06,
-              letterSpacing: "-0.04em",
-              color: "#f5f4f0",
+              lineHeight: 1.03,
+              letterSpacing: "-0.035em",
+              color: "#1c1917",
             }}
           >
-            One WhatsApp relay for briefs and orders.
+            Give your WhatsApp a relay for briefs &amp; orders.
           </div>
           <div
             style={{
-              fontSize: "28px",
+              fontSize: "27px",
               lineHeight: 1.4,
-              color: "#bdc2bf",
+              color: "#595149",
+              fontFamily: "sans-serif",
             }}
           >
             Voice notes → Project Briefs · Store carts → Tracked ORD-XXXX orders
@@ -84,13 +96,14 @@ export default function OpenGraphImage() {
             alignItems: "center",
             justifyContent: "space-between",
             fontSize: "22px",
-            color: "#969d99",
-            borderTop: "1px solid #2a2f2d",
+            color: "#8b7d6f",
+            borderTop: "2px solid #d8c5ae",
             paddingTop: "28px",
+            fontFamily: "sans-serif",
           }}
         >
           <span>AI Voice-Note Intake · WhatsApp Checkout API</span>
-          <span style={{ color: "#78cca9" }}>Early Access Waitlist</span>
+          <span style={{ color: "#e8552d" }}>5-day free trial</span>
         </div>
       </div>
     ),

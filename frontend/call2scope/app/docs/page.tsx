@@ -145,27 +145,27 @@ const REQUEST_FIELDS = [
 const ERROR_CODES = [
   {
     code: "400",
-    color: "text-[#dfb76c]",
+    color: "text-[#8a5a00]",
     desc: "Missing items or your tenant whatsapp_number is not configured in Settings yet.",
   },
   {
     code: "401",
-    color: "text-[#dfb76c]",
+    color: "text-[#8a5a00]",
     desc: "Missing or invalid Authorization: Bearer c2s_live_... header.",
   },
   {
     code: "402",
-    color: "text-[#e5a26e]",
+    color: "text-[#b45309]",
     desc: "5-day free trial ended. Send your payment screenshot to activate.",
   },
   {
     code: "403",
-    color: "text-[#e58577]",
+    color: "text-[#b43428]",
     desc: "Account suspended or invalid Meta webhook signature.",
   },
   {
     code: "422",
-    color: "text-[#e58577]",
+    color: "text-[#b43428]",
     desc: "Validation error — check item qty (> 0), unit_price (>= 0), and JSON types.",
   },
 ];
@@ -202,9 +202,9 @@ function CodeBox({ label, code }: { label: string; code: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface/60">
-        <span className="font-mono text-[11px] text-subtle">{label}</span>
+    <div className="rounded-lg bg-[#0d0c0b] border border-[#2a2622] overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/5">
+        <span className="font-mono text-[11px] text-[#b8aa9b]">{label}</span>
         <button
           type="button"
           onClick={async () => {
@@ -214,7 +214,7 @@ function CodeBox({ label, code }: { label: string; code: string }) {
               setTimeout(() => setCopied(false), 1800);
             }
           }}
-          className="text-[11px] font-mono text-accent hover:text-accent-hover transition-colors cursor-pointer"
+          className="text-[11px] font-mono text-[#f6cb3a] hover:text-[#ffe28a] transition-colors cursor-pointer"
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -491,7 +491,7 @@ export default function DocsManualPage() {
               </div>
               <div className="py-4 grid sm:grid-cols-12 gap-2 items-baseline">
                 <code className="sm:col-span-6 font-mono text-xs text-foreground">
-                  <span className="text-[#e58577] mr-2">POST</span>
+                  <span className="text-[#b43428] mr-2">POST</span>
                   /v1/checkout/sessions/&#123;order_code&#125;/reject
                 </code>
                 <p className="sm:col-span-6 text-sm text-muted">

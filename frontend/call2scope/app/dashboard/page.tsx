@@ -54,10 +54,10 @@ const META_APP_ID =
 const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "";
 
 const STATUS_STYLE: Record<string, string> = {
-  confirmed: "bg-accent-soft text-accent border-[#233d33]",
-  under_review: "bg-[#252013] text-[#dfb76c] border-[#3d341d]",
+  confirmed: "bg-[#e6f3ea] text-[#10762d] border-[#bfdcc5]",
+  under_review: "bg-[#fbf0c9] text-[#8a5a00] border-[#e8d38f]",
   awaiting_whatsapp: "bg-surface-elevated text-muted border-border",
-  rejected: "bg-[#281614] text-[#e58577] border-[#42231f]",
+  rejected: "bg-[#fbe0dd] text-[#b43428] border-[#e8b8b1]",
 };
 
 export default function DashboardPage() {
@@ -574,7 +574,7 @@ window.location.href = data.whatsapp_url;`;
 
         {/* One-time API Key Banner */}
         {oneTimeKey && (
-          <div className="mb-8 rounded-xl border border-[#233d33] bg-accent-soft p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mb-8 rounded-xl border border-accent/30 bg-accent-soft p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-mono uppercase tracking-wider text-accent">
                 Save your API key now
@@ -730,7 +730,7 @@ window.location.href = data.whatsapp_url;`;
                                 onClick={() =>
                                   handleOrderAction(order.order_code, "reject")
                                 }
-                                className="px-2.5 py-1 rounded border border-border hover:border-[#e58577] disabled:opacity-40 text-[#e58577] text-xs font-medium cursor-pointer"
+                                className="px-2.5 py-1 rounded border border-border hover:border-[#b43428] disabled:opacity-40 text-[#b43428] text-xs font-medium cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -902,7 +902,7 @@ window.location.href = data.whatsapp_url;`;
               </div>
 
               {settingsErr && (
-                <p role="alert" className="text-sm text-[#e58577]">
+                <p role="alert" className="text-sm text-[#b43428]">
                   {settingsErr}
                 </p>
               )}
@@ -1004,7 +1004,7 @@ window.location.href = data.whatsapp_url;`;
                 )}
 
                 {metaErr && (
-                  <p role="alert" className="text-xs text-[#e58577]">
+                  <p role="alert" className="text-xs text-[#b43428]">
                     {metaErr}
                   </p>
                 )}
@@ -1080,9 +1080,9 @@ window.location.href = data.whatsapp_url;`;
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface/60">
-                  <span className="font-mono text-[11px] text-subtle">
+              <div className="rounded-lg bg-[#0d0c0b] border border-[#2a2622] overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/5">
+                  <span className="font-mono text-[11px] text-[#b8aa9b]">
                     {quickstartLang === "js" ? "checkout.js" : "terminal"}
                   </span>
                   <button
@@ -1096,7 +1096,7 @@ window.location.href = data.whatsapp_url;`;
                         setTimeout(() => setCopiedSnippet(false), 1800);
                       }
                     }}
-                    className="text-[11px] font-mono text-accent hover:text-accent-hover cursor-pointer"
+                    className="text-[11px] font-mono text-[#f6cb3a] hover:text-[#ffe28a] cursor-pointer"
                   >
                     {copiedSnippet ? "Copied" : "Copy"}
                   </button>
@@ -1257,7 +1257,7 @@ window.location.href = data.whatsapp_url;`;
                             prev.filter((_, i) => i !== idx)
                           )
                         }
-                        className="hidden sm:flex col-span-1 items-center justify-center text-xs text-subtle hover:text-[#e58577] disabled:opacity-30 cursor-pointer"
+                        className="hidden sm:flex col-span-1 items-center justify-center text-xs text-subtle hover:text-[#b43428] disabled:opacity-30 cursor-pointer"
                       >
                         ×
                       </button>
@@ -1282,7 +1282,7 @@ window.location.href = data.whatsapp_url;`;
                 </div>
 
                 {testError && (
-                  <p role="alert" className="text-sm text-[#e58577]">
+                  <p role="alert" className="text-sm text-[#b43428]">
                     {testError}
                   </p>
                 )}
@@ -1312,8 +1312,8 @@ window.location.href = data.whatsapp_url;`;
                     )}
                   </div>
 
-                  <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
-                    <div className="px-4 py-2 border-b border-border bg-surface/60 font-mono text-[11px] text-subtle">
+                  <div className="rounded-lg bg-[#0d0c0b] border border-[#2a2622] overflow-hidden">
+                    <div className="px-4 py-2 border-b border-white/10 bg-white/5 font-mono text-[11px] text-[#b8aa9b]">
                       Live JSON Response (200 OK)
                     </div>
                     <pre className="p-4 text-xs font-mono text-[#ecebe6] overflow-x-auto leading-relaxed">

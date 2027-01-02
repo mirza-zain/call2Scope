@@ -1,17 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0d0e0e;
-  --foreground: #f5f4f0;
-  --surface: #141615;
-  --surface-elevated: #1a1d1c;
-  --border: #2a2f2d;
-  --muted: #bdc2bf;
-  --subtle: #969d99;
-  --accent: #78cca9;
-  --accent-hover: #8fd6b8;
-  --accent-soft: #152620;
-  --accent-ink: #08120e;
+  --background: #f7ede1;
+  --foreground: #1c1917;
+  --surface: #fcf6ee;
+  --surface-elevated: #f0e1cf;
+  --border: #d8c5ae;
+  --muted: #595149;
+  --subtle: #8b7d6f;
+  --accent: #e8552d;
+  --accent-hover: #cf451f;
+  --accent-soft: #fbe0d2;
+  --accent-ink: #fff8f2;
+
+  --ink: #1c1917;
+  --cream: #f7ede1;
+  --pink: #ee80b7;
+  --yellow: #f6cb3a;
+  --blue: #445bd1;
+  --green: #10762d;
+  --orange: #f27141;
+  --tan: #ead8c4;
 }
 
 @theme inline {
@@ -28,15 +37,174 @@
   --color-accent-ink: var(--accent-ink);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  position: relative;
+}
+
+/* Paper grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 ::selection {
-  background: #244538;
-  color: #f1f0ec;
+  background: #f6c9de;
+  color: #1c1917;
+}
+
+.font-display {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-optical-sizing: auto;
+}
+
+/* Editorial button styles */
+.btn-ink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fbf4ea;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.65rem 1.15rem;
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.btn-ink:hover {
+  background: #2e2925;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -12px rgba(28, 25, 23, 0.55);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.65rem 1.15rem;
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease;
+}
+
+.btn-outline:hover {
+  background: rgba(28, 25, 23, 0.06);
+  transform: translateY(-1px);
+}
+
+.chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.3rem;
+  border: 1px solid rgba(28, 25, 23, 0.18);
+  background: #fbf4ea;
+  padding: 0.3rem 0.65rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chip-label::before {
+  content: "";
+  width: 3px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--orange);
+}
+
+.paper-card {
+  border: 1px solid rgba(28, 25, 23, 0.16);
+  background: #fcf6ee;
+  border-radius: 1.25rem;
+}
+
+/* Decorative pixel-math clusters (Quotient style) */
+.pixel-math {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.15;
+  letter-spacing: 0.28em;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Animations */
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tw-rotate, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(var(--tw-rotate, 0deg));
+  }
+}
+
+.animate-floaty {
+  animation: floaty 6s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 34s linear infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-floaty,
+  .animate-marquee,
+  .animate-fade-up {
+    animation: none;
+  }
 }

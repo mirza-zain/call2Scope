@@ -62,18 +62,18 @@ const STATUS_CODES = [
   },
   {
     code: "401",
-    color: "text-[#dfb76c]",
+    color: "text-[#8a5a00]",
     meaning: "Missing or invalid Authorization: Bearer <API_KEY> header.",
   },
   {
     code: "402",
-    color: "text-[#e5a26e]",
+    color: "text-[#b45309]",
     meaning:
       "5-day free trial ended. Send your payment screenshot to activate.",
   },
   {
     code: "403",
-    color: "text-[#e58577]",
+    color: "text-[#b43428]",
     meaning: "API access suspended due to unpaid balance.",
   },
 ];
@@ -128,13 +128,13 @@ function CodeBlock({
   }
 
   return (
-    <div className="rounded-lg bg-[#0a0b0b] border border-border overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface/60">
-        <span className="font-mono text-[11px] text-subtle">{label}</span>
+    <div className="rounded-lg bg-[#0d0c0b] border border-[#2a2622] overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/5">
+        <span className="font-mono text-[11px] text-[#b8aa9b]">{label}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="text-[11px] font-mono text-accent hover:text-accent-hover transition-colors cursor-pointer"
+          className="text-[11px] font-mono text-[#f6cb3a] hover:text-[#ffe28a] transition-colors cursor-pointer"
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -299,7 +299,7 @@ export default function DocsPage() {
                 </p>
               </div>
               <div className="py-4 grid sm:grid-cols-12 gap-2 items-baseline">
-                <code className="sm:col-span-4 font-mono text-[13px] font-medium text-[#e58577]">
+                <code className="sm:col-span-4 font-mono text-[13px] font-medium text-[#b43428]">
                   REJECT ORD-D944
                 </code>
                 <p className="sm:col-span-8 text-sm text-muted">

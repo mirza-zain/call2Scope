@@ -105,7 +105,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <p role="alert" className="text-sm text-[#e58577]">
+              <p role="alert" className="text-sm text-[#b43428]">
                 {error}
               </p>
             )}
