@@ -316,14 +316,14 @@ export default function HomePage() {
             New
           </span>
           <span className="font-medium">
-            WARelay is live — voice briefs &amp; WhatsApp checkout in one relay.
+            WARelay is live — currently 50% off your first month.
           </span>
-          <Link
-            href="/docs"
+          <a
+            href="#waitlist"
             className="hidden sm:inline underline underline-offset-2 decoration-[#17211b]/50 hover:decoration-[#17211b]"
           >
-            Read the announcement →
-          </Link>
+            Claim offer →
+          </a>
         </div>
       </div>
 
@@ -410,7 +410,7 @@ export default function HomePage() {
 
           <div className="mt-5 flex flex-col items-center gap-1.5">
             <span className="text-xs text-subtle">
-              5-day free trial · No card required · 50% off for first 20 teams
+              5-day free trial · No card required · Currently 50% off for your first month
             </span>
             <a
               href="#demo"
@@ -1099,19 +1099,19 @@ export default function HomePage() {
         >
           <div className="rounded-[28px] border border-[#17211b]/15 bg-[#e2ddcd] p-5 sm:p-10 lg:p-12 grid lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5">
-              <span className="chip-label">Founding teams</span>
+              <span className="chip-label">Limited-time offer</span>
               <h2 className="mt-4 font-display text-[34px] sm:text-[46px] leading-[1.02] tracking-[-0.03em] text-foreground">
-                Lock in your founding spot.
+                Claim 50% off your first month.
               </h2>
               <p className="mt-4 text-sm text-[#35453c] leading-relaxed max-w-sm">
-                Early access comes with a 5-day free trial and 50% off for the
-                first 20 stores and agencies on WARelay.
+                Early access comes with a 5-day free trial and, for a limited
+                time, 50% off your first month on WARelay.
               </p>
 
               <ul className="mt-7 space-y-3 text-sm text-[#35453c]">
                 {[
                   "5-day free trial, no credit card",
-                  "50% founding discount for the first 20 teams",
+                  "Currently 50% off for your first month",
                   "Voice briefs + WhatsApp checkout in one workspace",
                 ].map((perk) => (
                   <li key={perk} className="flex items-start gap-2.5">

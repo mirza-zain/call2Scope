@@ -59,7 +59,7 @@ def _check_tenant_status(tenant: dict) -> dict:
                     status_code=402,
                     detail=(
                         f"Your 5-day free trial has ended. You qualify for "
-                        f"{tenant.get('discount_pct', 50)}% off as a founding user—"
+                        f"{tenant.get('discount_pct', 50)}% off for your first month—"
                         f"reply with your payment screenshot to activate."
                     ),
                 )
@@ -121,7 +121,7 @@ def _check_tenant_status_current(tenant: dict) -> dict:
                     status_code=402,
                     detail=(
                         f"Your 5-day free trial has ended. You qualify for "
-                        f"{tenant.get('discount_pct', 50)}% off as a founding user—"
+                        f"{tenant.get('discount_pct', 50)}% off for your first month—"
                         f"reply with your payment screenshot to activate."
                     ),
                 )

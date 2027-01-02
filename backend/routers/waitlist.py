@@ -35,5 +35,5 @@ def join_waitlist(payload: WaitlistRequest, request: Request):
 
     return {
         "status": "joined",
-        "message": "Welcome to WARelay! You're locked in for the 5-day trial + 50% founding discount.",
+        "message": "Welcome to WARelay! You're locked in for the 5-day trial + 50% off your first month.",
     }

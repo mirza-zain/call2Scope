@@ -566,8 +566,8 @@ window.location.href = data.whatsapp_url;`;
 
           {settings && (
             <span className="font-mono text-[11px] text-subtle">
-              Plan: {settings.plan_status} · {settings.discount_pct}% founding
-              discount
+              Plan: {settings.plan_status} · {settings.discount_pct}% off your first
+              month
             </span>
           )}
         </div>

@@ -69,7 +69,7 @@ const STATUS_CODES = [
     code: "402",
     color: "text-[#b45309]",
     meaning:
-      "5-day free trial ended. Send your payment screenshot to activate.",
+      "5-day free trial ended. Send your payment screenshot to activate — currently 50% off for your first month.",
   },
   {
     code: "403",

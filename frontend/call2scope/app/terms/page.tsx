@@ -88,10 +88,10 @@ export default function TermsPage() {
             4. Trials, Billing &amp; Suspension
           </h2>
           <p>
-            New workspaces receive a 5-day free trial. Founding accounts qualify
-            for the promotional discount shown in their dashboard. Unpaid
-            accounts after the trial period may receive `402` or `403` API
-            responses until reactivated.
+            New workspaces receive a 5-day free trial. For a limited time, new
+            accounts also receive 50% off their first month (the promotional
+            discount shown in the dashboard). Unpaid accounts after the trial
+            period may receive `402` or `403` API responses until reactivated.
           </p>
         </section>
 
