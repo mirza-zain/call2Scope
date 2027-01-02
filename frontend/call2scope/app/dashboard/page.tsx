@@ -74,6 +74,7 @@ export default function DashboardPage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState("");
   const [settingsErr, setSettingsErr] = useState("");
+  const [ordersErr, setOrdersErr] = useState("");
   const [rotatingKey, setRotatingKey] = useState(false);
   const [actionOrder, setActionOrder] = useState<string | null>(null);
 
@@ -311,17 +312,42 @@ export default function DashboardPage() {
 
   async function handleOrderAction(
     orderCode: string,
-    action: "approve" | "reject"
+    action: "approve" | "reject" | "delete"
   ) {
+    if (
+      action === "delete" &&
+      !window.confirm(`Delete rejected order ${orderCode}? This cannot be undone.`)
+    ) {
+      return;
+    }
+
     setActionOrder(orderCode);
+    setOrdersErr("");
     try {
+      const encodedOrderCode = encodeURIComponent(orderCode);
+      const isDelete = action === "delete";
       const res = await apiFetch(
-        `/v1/checkout/sessions/${encodeURIComponent(orderCode)}/${action}`,
-        { method: "POST" }
+        isDelete
+          ? `/v1/orders/${encodedOrderCode}`
+          : `/v1/checkout/sessions/${encodedOrderCode}/${action}`,
+        { method: isDelete ? "DELETE" : "POST" }
       );
       if (res.ok) {
-        await handleRefreshOrders();
+        if (isDelete) {
+          setOrders((current) =>
+            current.filter((order) => order.order_code !== orderCode)
+          );
+        } else {
+          await handleRefreshOrders();
+        }
+      } else {
+        const data = await res.json().catch(() => null);
+        setOrdersErr(formatApiError(data?.detail));
       }
+    } catch (error) {
+      setOrdersErr(
+        error instanceof Error ? error.message : "Could not update this order."
+      );
     } finally {
       setActionOrder(null);
     }
@@ -634,6 +660,11 @@ window.location.href = data.whatsapp_url;`;
                 Refresh
               </button>
             </div>
+            {ordersErr && (
+              <p role="alert" className="text-sm text-[#b43428]">
+                {ordersErr}
+              </p>
+            )}
 
             {orders.length === 0 ? (
               <div className="rounded-xl border border-border bg-surface p-10 text-center">
@@ -751,6 +782,18 @@ window.location.href = data.whatsapp_url;`;
                               >
                                 Reject
                               </button>
+                              {order.status === "rejected" && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    handleOrderAction(order.order_code, "delete")
+                                  }
+                                  className="px-2.5 py-1 rounded border border-border hover:border-[#b43428] disabled:opacity-40 text-[#b43428] text-xs font-medium cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>

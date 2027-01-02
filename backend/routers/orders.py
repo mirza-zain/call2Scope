@@ -110,3 +110,42 @@ def approve_order(order_code: str, tenant: dict = Depends(get_current_tenant)):
 @router.post("/checkout/sessions/{order_code}/reject")
 def reject_order(order_code: str, tenant: dict = Depends(get_current_tenant)):
     return _update_order_status(order_code, "rejected", tenant)
+
+
+@router.delete("/orders/{order_code}")
+def delete_rejected_order(order_code: str, tenant: dict = Depends(get_current_tenant)):
+    normalized_code = order_code.strip().upper()
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM sessions
+                WHERE order_code = %s AND tenant_id = %s AND status = 'rejected'
+                RETURNING order_code
+                """,
+                (normalized_code, tenant["tenant_id"]),
+            )
+            deleted_order = cur.fetchone()
+            if not deleted_order:
+                cur.execute(
+                    """
+                    SELECT status
+                    FROM sessions
+                    WHERE order_code = %s AND tenant_id = %s
+                    """,
+                    (normalized_code, tenant["tenant_id"]),
+                )
+                existing_order = cur.fetchone()
+                if existing_order:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Only rejected orders can be deleted.",
+                    )
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Rejected order {normalized_code} not found",
+                )
+            conn.commit()
+
+    return {"order_code": normalized_code, "deleted": True}
