@@ -4,6 +4,8 @@ from typing import Optional
 from fastapi import Cookie, Header, HTTPException
 
 from config import SESSION_COOKIE_NAME
+from datetime import timezone
+from datetime_utils import as_utc
 from db import get_conn
 from security import decode_access_token, hash_api_key
 
@@ -28,13 +30,18 @@ def _check_tenant_status(tenant: dict) -> dict:
 
     # If in trial period
     if plan_status == "trial" and trial_end:
-        from datetime import datetime, timezone, timedelta
+        from datetime import datetime, timedelta
 
         now = datetime.now(timezone.utc)
         # Parse trial_end - could be datetime object or string
         if isinstance(trial_end, str):
             try:
-                trial_end = datetime.fromisoformat(trial_end)
+                trial_end = as_utc(trial_end)
+            except (ValueError, TypeError):
+                trial_end = None
+        elif trial_end is not None:
+            try:
+                trial_end = as_utc(trial_end)
             except (ValueError, TypeError):
                 trial_end = None
 
@@ -94,12 +101,17 @@ def _check_tenant_status_current(tenant: dict) -> dict:
     plan_status = tenant.get("plan_status", "trial")
 
     if plan_status == "trial" and trial_end:
-        from datetime import datetime, timezone, timedelta
+        from datetime import datetime, timedelta
 
         now = datetime.now(timezone.utc)
         if isinstance(trial_end, str):
             try:
-                trial_end = datetime.fromisoformat(trial_end)
+                trial_end = as_utc(trial_end)
+            except (ValueError, TypeError):
+                trial_end = None
+        elif trial_end is not None:
+            try:
+                trial_end = as_utc(trial_end)
             except (ValueError, TypeError):
                 trial_end = None
 

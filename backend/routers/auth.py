@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
@@ -62,7 +62,7 @@ def signup(payload: SignupRequest, request: Request, response: Response):
     password_hash = hash_password(payload.password)
     plaintext_key, key_hash, key_prefix = generate_api_key()
     wa_digits = normalize_phone(payload.whatsapp_number) or None
-    trial_ends_at = datetime.utcnow() + timedelta(days=5)
+    trial_ends_at = datetime.now(timezone.utc) + timedelta(days=5)
 
     with get_conn() as conn:
         with conn.cursor() as cur:

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from auth import get_current_tenant, get_tenant
 from config import META_APP_SECRET
+from datetime_utils import as_utc
 from db import get_conn
 from schemas import (
     ConnectWhatsAppRequest,
@@ -68,7 +69,10 @@ def _check_trial_and_payment(tenant: dict) -> dict:
 
     if is_trial:
         # Trial active - check if 5 days have passed
-        trial_end_dt = datetime.fromisoformat(str(trial_ends_at)) if isinstance(trial_ends_at, str) else trial_ends_at
+        try:
+            trial_end_dt = as_utc(trial_ends_at)
+        except (ValueError, TypeError):
+            trial_end_dt = None
         if trial_end_dt and now > trial_end_dt:
             # Trial period ended - start 2-day grace period
             grace_end = trial_end_dt + timedelta(days=2)
@@ -314,9 +318,11 @@ def get_payment_status(tenant: dict = Depends(get_current_tenant)):
 
     # If in grace period, set api_expires_at
     if status_check.get("is_trial") and status_check.get("grace_days"):
-        from datetime import datetime, timedelta, timezone
         now = datetime.now(timezone.utc)
-        trial_ends = datetime.fromisoformat(str(tenant.get("trial_ends_at"))) if tenant.get("trial_ends_at") else now
+        try:
+            trial_ends = as_utc(tenant["trial_ends_at"])
+        except (KeyError, ValueError, TypeError):
+            trial_ends = now
         grace_end = trial_ends + timedelta(days=2)
         tenant_data["api_expires_at"] = grace_end.isoformat()
 
